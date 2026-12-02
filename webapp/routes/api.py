@@ -101,6 +101,7 @@ def log_detail(log_id):
     return jsonify({"id": hit["_id"], "index": hit["_index"], "timestamp": timestamp, **source})
 
 @bp.get("/search/export")
+@bp.get("/api/v1/search/export")
 def export_csv():
     try:
         query = build_query(request.args)
