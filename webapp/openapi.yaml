@@ -4,7 +4,7 @@ info:
   version: 1.0.0
   description: |
     API REST de **LogMonitor SaaS** : upload de fichiers de logs (CSV, JSON), suivi de leur ingestion,
-    recherche, statistiques et historique des recherches.
+    recherche (globale, par filtres ou combinée), statistiques et historique des recherches.
 
     Les erreurs renvoient toujours un objet JSON {"error": "message"}.
 servers:
@@ -16,11 +16,13 @@ tags:
   - name: Fichiers
     description: Upload, validation et suivi de l'ingestion
   - name: Recherche
-    description: Recherche, détail et export des logs
+    description: Recherche globale, par filtres ou combinée, détail et export des logs
   - name: Statistiques
     description: Indicateurs pour le tableau de bord
   - name: Historique
     description: Recherches effectuées
+  - name: Alertes
+    description: Règles d'alerte, incidents (acquittement, résolution, snooze) et statistiques
 paths:
   /health:
     get:
@@ -48,9 +50,9 @@ paths:
       operationId: previewUpload
       summary: Prévisualiser un fichier avant injection
       description: |
-        Accepte un fichier CSV, JSON ou TXT (multipart/form-data).
-        Renvoie les 10 premières lignes + métadonnées (format détecté, nombre de colonnes, taille).
-        Aucune donnée n'est encore indexée.
+        Accepte un fichier CSV ou JSON (multipart/form-data).
+        Valide le format et la structure, puis renvoie les 10 premières lignes.
+        Aucune donnée n'est indexée ni sauvegardée.
       requestBody:
         required: true
         content:
@@ -62,7 +64,10 @@ paths:
                 file:
                   type: string
                   format: binary
-                  description: Fichier de logs (CSV, JSON ou TXT)
+                  description: Fichier de logs (.csv ou .json uniquement)
+            encoding:
+              file:
+                contentType: text/csv, application/json
       responses:
         "200":
           description: Prévisualisation réussie
@@ -77,7 +82,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/Error"
         "413":
-          description: Fichier trop volumineux (limite 100 Mo)
+          description: Fichier trop volumineux
           content:
             application/json:
               schema:
@@ -89,8 +94,10 @@ paths:
       operationId: uploadFile
       summary: Uploader et lancer l'ingestion
       description: |
-        Envoie le fichier vers Logstash pour indexation dans Elasticsearch.
-        Crée un enregistrement dans MongoDB (statut `queued` puis `processing` / `indexed` / `error`).
+        Valide le fichier (.csv ou .json), le dépose dans le dossier surveillé par Logstash pour indexation
+        dans Elasticsearch, et crée un enregistrement dans MongoDB
+        (statut `queued` puis `processing` / `indexed` / `error`).
+        Utilisez le `file_id` renvoyé avec `GET /api/v1/files/{file_id}` pour suivre l'ingestion.
       requestBody:
         required: true
         content:
@@ -102,7 +109,10 @@ paths:
                 file:
                   type: string
                   format: binary
-                  description: Fichier de logs (CSV, JSON ou TXT)
+                  description: Fichier de logs (.csv ou .json uniquement)
+            encoding:
+              file:
+                contentType: text/csv, application/json
       responses:
         "202":
           description: Fichier accepté, ingestion lancée
@@ -128,7 +138,7 @@ paths:
       tags: [Fichiers]
       operationId: listFiles
       summary: Lister les fichiers uploadés
-      description: Liste paginée des fichiers avec tri et filtres (statut, format).
+      description: Liste paginée des fichiers (du plus récent au plus ancien), avec filtre par statut.
       parameters:
         - name: page
           in: query
@@ -140,7 +150,7 @@ paths:
           in: query
           schema:
             type: integer
-            default: 20
+            default: 10
             minimum: 1
             maximum: 100
         - name: status
@@ -148,11 +158,6 @@ paths:
           schema:
             type: string
             enum: [queued, processing, indexed, error]
-        - name: format
-          in: query
-          schema:
-            type: string
-            enum: [csv, json, txt]
       responses:
         "200":
           description: Liste des fichiers
@@ -173,8 +178,8 @@ paths:
           required: true
           schema:
             type: string
-            format: uuid
-          description: Identifiant MongoDB du fichier
+            example: f20261125103045a1b2
+          description: Identifiant du fichier, renvoyé par POST /upload (champ file_id)
       responses:
         "200":
           description: Détail du fichier
@@ -188,56 +193,35 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+
   /api/v1/search:
     get:
       tags: [Recherche]
       operationId: searchLogs
-      summary: Rechercher des logs
+      summary: Recherche combinée (texte libre + filtres)
       description: |
-        Recherche full-text + filtres (niveau, service, plage de dates).
-        Résultats paginés (50 par page par défaut).
-        La recherche est enregistrée dans l'historique MongoDB.
+        Combine un texte libre (cherché dans tous les champs) et des filtres.
+        Résultats paginés (50 par page), triables et mis en cache 60 s.
+        La recherche (page 1) est enregistrée dans l'historique MongoDB.
+        Alias : `/search` et `/api/v1/logs`.
       parameters:
-        - name: q
-          in: query
-          schema:
-            type: string
-          description: Texte libre (message, exception, endpoint…)
-        - name: level
-          in: query
-          schema:
-            type: string
-            enum: [DEBUG, INFO, WARNING, ERROR, CRITICAL]
-        - name: service
-          in: query
-          schema:
-            type: string
-            example: nginx
-        - name: from
-          in: query
-          schema:
-            type: string
-            format: date-time
-          description: Date de début (ISO 8601)
-        - name: to
-          in: query
-          schema:
-            type: string
-            format: date-time
-          description: Date de fin (ISO 8601)
-        - name: page
-          in: query
-          schema:
-            type: integer
-            default: 1
-            minimum: 1
-        - name: per_page
-          in: query
-          schema:
-            type: integer
-            default: 50
-            minimum: 1
-            maximum: 100
+        - $ref: "#/components/parameters/Q"
+        - $ref: "#/components/parameters/Level"
+        - $ref: "#/components/parameters/Service"
+        - $ref: "#/components/parameters/Endpoint"
+        - $ref: "#/components/parameters/HttpMethod"
+        - $ref: "#/components/parameters/StatusCode"
+        - $ref: "#/components/parameters/StatusClass"
+        - $ref: "#/components/parameters/UserId"
+        - $ref: "#/components/parameters/ClientIp"
+        - $ref: "#/components/parameters/MinResponseMs"
+        - $ref: "#/components/parameters/MaxResponseMs"
+        - $ref: "#/components/parameters/DateFrom"
+        - $ref: "#/components/parameters/DateTo"
+        - $ref: "#/components/parameters/SearchPage"
+        - $ref: "#/components/parameters/SearchPerPage"
+        - $ref: "#/components/parameters/SearchSort"
+        - $ref: "#/components/parameters/SearchOrder"
       responses:
         "200":
           description: Résultats de recherche
@@ -246,11 +230,99 @@ paths:
               schema:
                 $ref: "#/components/schemas/SearchResponse"
         "400":
-          description: Paramètres invalides
+          description: Paramètre invalide
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+        "503":
+          description: Elasticsearch indisponible
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /api/v1/search/global:
+    get:
+      tags: [Recherche]
+      operationId: searchLogsGlobal
+      summary: Recherche globale
+      description: |
+        Un seul texte, cherché dans **tous** les champs du log (message, service, niveau, endpoint,
+        méthode HTTP, code HTTP, utilisateur, IP, fonctionnalité). Les filtres sont ignorés.
+        Enregistrée dans l'historique.
+      parameters:
+        - $ref: "#/components/parameters/QRequired"
+        - $ref: "#/components/parameters/SearchPage"
+        - $ref: "#/components/parameters/SearchPerPage"
+        - $ref: "#/components/parameters/SearchSort"
+        - $ref: "#/components/parameters/SearchOrder"
+      responses:
+        "200":
+          description: Résultats de recherche
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SearchResponse"
+        "400":
+          description: Paramètre invalide
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "503":
+          description: Elasticsearch indisponible
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /api/v1/search/filter:
+    get:
+      tags: [Recherche]
+      operationId: searchLogsByFilter
+      summary: Recherche par filtres
+      description: |
+        Filtre les logs par niveau, service, endpoint, méthode, code HTTP, temps de réponse, utilisateur, IP
+        et période. Les filtres se cumulent (ET). Sans filtre, renvoie tous les logs. Le texte libre `q` est ignoré.
+        Enregistrée dans l'historique.
+      parameters:
+        - $ref: "#/components/parameters/Level"
+        - $ref: "#/components/parameters/Service"
+        - $ref: "#/components/parameters/Endpoint"
+        - $ref: "#/components/parameters/HttpMethod"
+        - $ref: "#/components/parameters/StatusCode"
+        - $ref: "#/components/parameters/StatusClass"
+        - $ref: "#/components/parameters/UserId"
+        - $ref: "#/components/parameters/ClientIp"
+        - $ref: "#/components/parameters/MinResponseMs"
+        - $ref: "#/components/parameters/MaxResponseMs"
+        - $ref: "#/components/parameters/DateFrom"
+        - $ref: "#/components/parameters/DateTo"
+        - $ref: "#/components/parameters/SearchPage"
+        - $ref: "#/components/parameters/SearchPerPage"
+        - $ref: "#/components/parameters/SearchSort"
+        - $ref: "#/components/parameters/SearchOrder"
+      responses:
+        "200":
+          description: Résultats de recherche
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SearchResponse"
+        "400":
+          description: Paramètre invalide
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "503":
+          description: Elasticsearch indisponible
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
 
   /api/v1/logs/{log_id}:
     get:
@@ -278,6 +350,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+        "503":
+          description: Elasticsearch indisponible
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
 
   /api/v1/search/export:
     get:
@@ -285,32 +363,30 @@ paths:
       operationId: exportSearchCsv
       summary: Exporter les résultats en CSV
       description: |
-        Exporte les résultats de la recherche courante (mêmes filtres que `/api/v1/search`)
+        Exporte les résultats de la recherche courante (texte libre + mêmes filtres que `/api/v1/search`)
         au format CSV. Limité aux 10 000 premiers résultats.
       parameters:
-        - name: q
+        - $ref: "#/components/parameters/Q"
+        - $ref: "#/components/parameters/Level"
+        - $ref: "#/components/parameters/Service"
+        - $ref: "#/components/parameters/Endpoint"
+        - $ref: "#/components/parameters/HttpMethod"
+        - $ref: "#/components/parameters/StatusCode"
+        - $ref: "#/components/parameters/StatusClass"
+        - $ref: "#/components/parameters/UserId"
+        - $ref: "#/components/parameters/ClientIp"
+        - $ref: "#/components/parameters/MinResponseMs"
+        - $ref: "#/components/parameters/MaxResponseMs"
+        - $ref: "#/components/parameters/DateFrom"
+        - $ref: "#/components/parameters/DateTo"
+        - name: limit
           in: query
+          description: Nombre maximum de lignes exportées
           schema:
-            type: string
-        - name: level
-          in: query
-          schema:
-            type: string
-            enum: [DEBUG, INFO, WARNING, ERROR, CRITICAL]
-        - name: service
-          in: query
-          schema:
-            type: string
-        - name: from
-          in: query
-          schema:
-            type: string
-            format: date-time
-        - name: to
-          in: query
-          schema:
-            type: string
-            format: date-time
+            type: integer
+            default: 10000
+            minimum: 1
+            maximum: 10000
       responses:
         "200":
           description: Fichier CSV
@@ -332,31 +408,57 @@ paths:
       operationId: getStats
       summary: Indicateurs du tableau de bord
       description: |
-        KPI principaux : temps de réponse moyen, taux d'erreur 5xx,
-        utilisateurs actifs, volume de logs, etc.
-        Résultats mis en cache Redis (30 s).
-      parameters:
-        - name: window
-          in: query
-          schema:
-            type: string
-            enum: [1h, 6h, 24h, 7d]
-            default: 24h
-          description: Fenêtre temporelle des statistiques
+        Nombre total de logs, logs du jour, logs en erreur (ERROR et CRITICAL), requêtes lentes (> 3000 ms),
+        fichiers uploadés et répartition par niveau. Résultat mis en cache Redis (30 s).
       responses:
         "200":
-          description: Statistiques agrégées
+          description: Statistiques globales
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/StatsResponse"
+        "503":
+          description: Statistiques indisponibles (Elasticsearch)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /api/v1/stats/timeline:
+    get:
+      tags: [Statistiques]
+      operationId: getTimeline
+      summary: Évolution des logs par heure
+      description: Nombre de logs et d'erreurs par heure, sur les dernières heures disponibles (pour le graphique du tableau de bord).
+      parameters:
+        - name: hours
+          in: query
+          schema:
+            type: integer
+            default: 24
+            minimum: 1
+            maximum: 168
+          description: Nombre d'heures affichées
+      responses:
+        "200":
+          description: Série temporelle
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TimelineResponse"
+        "503":
+          description: Statistiques indisponibles (Elasticsearch)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
 
   /api/v1/searches:
     get:
       tags: [Historique]
       operationId: listSearches
       summary: Historique des recherches
-      description: Liste des recherches effectuées par l'utilisateur (ou toutes si admin).
+      description: Recherches effectuées (globales, par filtres ou combinées), de la plus récente à la plus ancienne.
       parameters:
         - name: page
           in: query
@@ -370,7 +472,7 @@ paths:
             type: integer
             default: 20
             minimum: 1
-            maximum: 50
+            maximum: 100
       responses:
         "200":
           description: Historique paginé
@@ -378,7 +480,608 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/SearchHistoryResponse"
+    delete:
+      tags: [Historique]
+      operationId: clearSearches
+      summary: Vider l'historique
+      responses:
+        "200":
+          description: Historique supprimé
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  deleted:
+                    type: integer
+                    example: 12
+
+  /api/v1/searches/{search_id}:
+    delete:
+      tags: [Historique]
+      operationId: deleteSearch
+      summary: Supprimer une recherche de l'historique
+      parameters:
+        - name: search_id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Identifiant de la recherche (champ id de l'historique)
+      responses:
+        "200":
+          description: Recherche supprimée
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  deleted:
+                    type: string
+        "400":
+          description: Identifiant invalide
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Recherche introuvable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /api/v1/alerts/rules:
+    get:
+      tags: [Alertes]
+      operationId: listAlertRules
+      summary: Lister les règles d'alerte
+      parameters:
+        - name: enabled
+          in: query
+          schema:
+            type: string
+            enum: ["true", "false"]
+        - name: severity
+          in: query
+          schema:
+            type: string
+            enum: [low, medium, high, critical]
+        - $ref: "#/components/parameters/AlertPage"
+        - $ref: "#/components/parameters/AlertPerPage"
+      responses:
+        "200":
+          description: Liste paginée des règles
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AlertRuleListResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+
+    post:
+      tags: [Alertes]
+      operationId: createAlertRule
+      summary: Créer une règle d'alerte
+      description: |
+        Définit une condition de déclenchement (seuil, motif regex, absence de logs ou anomalie),
+        une fenêtre temporelle, une gravité, des notifications (e-mail, webhook) et une escalation.
+        Les valeurs par défaut sont appliquées (fenêtre 15m, gravité medium, cooldown 15 min).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AlertRuleInput"
+      responses:
+        "201":
+          description: Règle créée
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AlertRule"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+
+  /api/v1/alerts/rules/test:
+    post:
+      tags: [Alertes]
+      operationId: testAlertRule
+      summary: Tester une règle avant de l'enregistrer
+      description: |
+        Évalue la règle sur les logs réels d'Elasticsearch et dit si elle se déclencherait.
+        Rien n'est enregistré et aucune alerte n'est créée.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AlertRuleInput"
+      responses:
+        "200":
+          description: Résultat de l'évaluation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RuleTestResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+
+  /api/v1/alerts/rules/{rule_id}:
+    get:
+      tags: [Alertes]
+      operationId: getAlertRule
+      summary: Détail d'une règle
+      parameters:
+        - $ref: "#/components/parameters/RuleId"
+      responses:
+        "200":
+          description: Règle
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AlertRule"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+    put:
+      tags: [Alertes]
+      operationId: updateAlertRule
+      summary: Modifier une règle
+      description: |
+        Seuls les champs envoyés sont modifiés, le reste de la règle est conservé.
+        Pour désactiver une règle, envoyer `{"enabled": false}`.
+      parameters:
+        - $ref: "#/components/parameters/RuleId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AlertRuleInput"
+            example:
+              severity: critical
+      responses:
+        "200":
+          description: Règle modifiée
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AlertRule"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+    delete:
+      tags: [Alertes]
+      operationId: deleteAlertRule
+      summary: Supprimer une règle
+      description: L'historique des alertes déjà déclenchées est conservé.
+      parameters:
+        - $ref: "#/components/parameters/RuleId"
+      responses:
+        "200":
+          description: Règle supprimée
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  deleted:
+                    type: string
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/v1/alerts/rules/{rule_id}/evaluate:
+    post:
+      tags: [Alertes]
+      operationId: evaluateAlertRule
+      summary: Évaluer une règle maintenant
+      description: |
+        Exécute la règle contre Elasticsearch et crée une alerte si elle se déclenche (c'est ce que fera le worker
+        périodiquement). Pas de nouvelle alerte tant que l'incident précédent n'est pas résolu (`incident_open`)
+        ni pendant le cooldown (`cooldown`). Avec `dry_run=true`, rien n'est créé.
+      parameters:
+        - $ref: "#/components/parameters/RuleId"
+        - name: dry_run
+          in: query
+          schema:
+            type: boolean
+            default: false
+      responses:
+        "201":
+          description: Alerte créée
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EvaluateResponse"
+        "200":
+          description: Évaluation effectuée sans création d'alerte
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EvaluateResponse"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+
+  /api/v1/alerts:
+    get:
+      tags: [Alertes]
+      operationId: listAlerts
+      summary: Lister les alertes
+      description: |
+        Vue des alertes, de la plus récente à la plus ancienne. `status=active` donne les alertes en cours.
+        Une alerte en pause (snooze) redevient active quand sa pause est terminée.
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [active, acknowledged, snoozed, resolved]
+        - name: severity
+          in: query
+          schema:
+            type: string
+            enum: [low, medium, high, critical]
+        - name: rule_id
+          in: query
+          schema:
+            type: string
+        - name: date_from
+          in: query
+          description: Déclenchée à partir du (AAAA-MM-JJ)
+          schema:
+            type: string
+            format: date
+        - name: date_to
+          in: query
+          description: Déclenchée jusqu'au (AAAA-MM-JJ, inclus)
+          schema:
+            type: string
+            format: date
+        - $ref: "#/components/parameters/AlertPage"
+        - $ref: "#/components/parameters/AlertPerPage"
+      responses:
+        "200":
+          description: Liste paginée des alertes
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AlertListResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+
+  /api/v1/alerts/stats:
+    get:
+      tags: [Alertes]
+      operationId: getAlertStats
+      summary: Statistiques des alertes
+      description: Nombre d'alertes par jour, par statut et par gravité, top 10 des règles les plus fréquentes et MTTR (temps moyen de résolution).
+      parameters:
+        - name: days
+          in: query
+          schema:
+            type: integer
+            default: 30
+            minimum: 1
+            maximum: 365
+      responses:
+        "200":
+          description: Statistiques
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AlertStats"
+
+  /api/v1/alerts/{alert_id}:
+    get:
+      tags: [Alertes]
+      operationId: getAlert
+      summary: Détail d'une alerte
+      parameters:
+        - $ref: "#/components/parameters/AlertId"
+      responses:
+        "200":
+          description: Alerte et ses commentaires
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Alert"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/v1/alerts/{alert_id}/acknowledge:
+    post:
+      tags: [Alertes]
+      operationId: acknowledgeAlert
+      summary: Acquitter une alerte (marquer comme vue)
+      parameters:
+        - $ref: "#/components/parameters/AlertId"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AlertActionRequest"
+      responses:
+        "200":
+          description: Alerte acquittée
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Alert"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+  /api/v1/alerts/{alert_id}/resolve:
+    post:
+      tags: [Alertes]
+      operationId: resolveAlert
+      summary: Résoudre une alerte
+      parameters:
+        - $ref: "#/components/parameters/AlertId"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AlertActionRequest"
+      responses:
+        "200":
+          description: Alerte résolue
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Alert"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+  /api/v1/alerts/{alert_id}/snooze:
+    post:
+      tags: [Alertes]
+      operationId: snoozeAlert
+      summary: Mettre une alerte en pause
+      description: L'alerte redevient active automatiquement à la fin de la pause.
+      parameters:
+        - $ref: "#/components/parameters/AlertId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SnoozeRequest"
+      responses:
+        "200":
+          description: Alerte en pause
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Alert"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+  /api/v1/alerts/{alert_id}/comments:
+    post:
+      tags: [Alertes]
+      operationId: commentAlert
+      summary: Commenter un incident
+      parameters:
+        - $ref: "#/components/parameters/AlertId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CommentRequest"
+      responses:
+        "201":
+          description: Commentaire ajouté
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AlertComment"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+
 components:
+  parameters:
+    Q:
+      name: q
+      in: query
+      description: Texte libre, cherché dans le message, le service, le niveau, l'endpoint, l'utilisateur, l'IP et la fonctionnalité
+      schema:
+        type: string
+      example: timeout
+    QRequired:
+      name: q
+      in: query
+      required: true
+      description: Texte cherché dans tous les champs du log (message, service, niveau, endpoint, utilisateur, IP, fonctionnalité)
+      schema:
+        type: string
+      example: timeout
+    Level:
+      name: level
+      in: query
+      description: Un ou plusieurs niveaux séparés par des virgules (DEBUG, INFO, WARNING, ERROR, CRITICAL)
+      schema:
+        type: string
+      example: ERROR,CRITICAL
+    Service:
+      name: service
+      in: query
+      description: Un ou plusieurs services séparés par des virgules
+      schema:
+        type: string
+      example: auth
+    Endpoint:
+      name: endpoint
+      in: query
+      description: Endpoint appelé
+      schema:
+        type: string
+      example: /api/v1/login
+    HttpMethod:
+      name: http_method
+      in: query
+      schema:
+        type: string
+        enum: [GET, POST, PUT, PATCH, DELETE, HEAD, OPTIONS]
+    StatusCode:
+      name: status_code
+      in: query
+      description: Code HTTP exact
+      schema:
+        type: integer
+      example: 500
+    StatusClass:
+      name: status_class
+      in: query
+      description: Famille de codes HTTP
+      schema:
+        type: string
+        enum: [2xx, 3xx, 4xx, 5xx]
+    UserId:
+      name: user_id
+      in: query
+      schema:
+        type: string
+      example: u_0042
+    ClientIp:
+      name: client_ip
+      in: query
+      schema:
+        type: string
+      example: 10.0.0.1
+    MinResponseMs:
+      name: min_response_ms
+      in: query
+      description: Temps de réponse minimum (ms)
+      schema:
+        type: number
+      example: 100
+    MaxResponseMs:
+      name: max_response_ms
+      in: query
+      description: Temps de réponse maximum (ms)
+      schema:
+        type: number
+      example: 3000
+    DateFrom:
+      name: date_from
+      in: query
+      description: Date de début (AAAA-MM-JJ)
+      schema:
+        type: string
+        format: date
+    DateTo:
+      name: date_to
+      in: query
+      description: Date de fin (AAAA-MM-JJ)
+      schema:
+        type: string
+        format: date
+    SearchPage:
+      name: page
+      in: query
+      schema:
+        type: integer
+        default: 1
+        minimum: 1
+    SearchPerPage:
+      name: per_page
+      in: query
+      schema:
+        type: integer
+        default: 50
+        minimum: 1
+        maximum: 100
+    SearchSort:
+      name: sort
+      in: query
+      schema:
+        type: string
+        enum: [date, level, service]
+        default: date
+    SearchOrder:
+      name: order
+      in: query
+      schema:
+        type: string
+        enum: [asc, desc]
+        default: desc
+    RuleId:
+      name: rule_id
+      in: path
+      required: true
+      description: Identifiant de la règle (champ rule_id)
+      schema:
+        type: string
+        example: r20261125103045a1b2
+    AlertId:
+      name: alert_id
+      in: path
+      required: true
+      description: Identifiant de l'alerte (champ alert_id)
+      schema:
+        type: string
+        example: a20261125110000c3d4
+    AlertPage:
+      name: page
+      in: query
+      schema:
+        type: integer
+        default: 1
+        minimum: 1
+    AlertPerPage:
+      name: per_page
+      in: query
+      schema:
+        type: integer
+        default: 20
+        minimum: 1
+        maximum: 100
+  responses:
+    BadRequest:
+      description: Requête invalide
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    NotFound:
+      description: Ressource introuvable
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Conflict:
+      description: Action impossible dans l'état actuel de l'alerte
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Unavailable:
+      description: Elasticsearch indisponible
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
   schemas:
     ServiceStatus:
       type: object
@@ -399,11 +1102,24 @@ components:
           type: string
           description: Présent si le service est en panne
           example: ConnectionError
-        SearchResponse:
+
+    HealthResponse:
       type: object
-      required: [hits, total, page, per_page]
+      required: [status, services]
       properties:
-        hits:
+        status:
+          type: string
+          enum: [healthy, degraded, down]
+        services:
+          type: object
+          additionalProperties:
+            $ref: "#/components/schemas/ServiceStatus"
+
+    SearchResponse:
+      type: object
+      required: [items, total, page, per_page, scope]
+      properties:
+        items:
           type: array
           items:
             $ref: "#/components/schemas/LogSummary"
@@ -414,9 +1130,13 @@ components:
           type: integer
         per_page:
           type: integer
-        took_ms:
-          type: number
-          description: Temps de réponse Elasticsearch
+        scope:
+          type: string
+          enum: [combined, global, filter]
+          description: Type de recherche effectuée
+        cached:
+          type: boolean
+          description: true si le résultat vient du cache Redis
 
     LogSummary:
       type: object
@@ -431,14 +1151,29 @@ components:
           enum: [DEBUG, INFO, WARNING, ERROR, CRITICAL]
         service:
           type: string
-        message:
+        endpoint:
           type: string
+          nullable: true
+        http_method:
+          type: string
+          nullable: true
+        status_code:
+          type: integer
+          nullable: true
         response_time_ms:
           type: number
           nullable: true
-        http_status:
-          type: integer
+        user_id:
+          type: string
           nullable: true
+        feature:
+          type: string
+          nullable: true
+        message:
+          type: string
+        file_id:
+          type: string
+          description: Fichier d'origine du log
 
     LogDetail:
       type: object
@@ -447,68 +1182,85 @@ components:
       properties:
         id:
           type: string
-        "@timestamp":
+        index:
+          type: string
+          example: logs-saas-2026.11.25
+        timestamp:
           type: string
           format: date-time
         level:
           type: string
         service:
           type: string
-        message:
-          type: string
-        exception:
-          type: string
-          nullable: true
         endpoint:
           type: string
+          nullable: true
+        http_method:
+          type: string
+          nullable: true
+        status_code:
+          type: integer
           nullable: true
         response_time_ms:
           type: number
           nullable: true
-        http_status:
-          type: integer
-          nullable: true
         user_id:
           type: string
           nullable: true
+        message:
+          type: string
 
     StatsResponse:
       type: object
-      required: [window, generated_at]
       properties:
-        window:
-          type: string
-          example: 24h
-        generated_at:
-          type: string
-          format: date-time
-        avg_response_time_ms:
-          type: number
-          example: 187.4
-        error_rate_5xx:
-          type: number
-          description: Pourcentage d'erreurs 5xx
-          example: 1.8
-        active_users:
-          type: integer
-          example: 42
-        logs_count:
+        total_logs:
           type: integer
           example: 128450
-        slow_queries:
+        logs_today:
           type: integer
-          description: Requêtes > 3000 ms
+          example: 3120
+        error_logs:
+          type: integer
+          description: Logs de niveau ERROR ou CRITICAL
+          example: 214
+        slow_requests:
+          type: integer
+          description: Requêtes dont le temps de réponse dépasse 3000 ms
           example: 17
-        top_endpoints:
+        files_uploaded:
+          type: integer
+          nullable: true
+          example: 12
+        by_level:
+          type: object
+          additionalProperties:
+            type: integer
+          example: {INFO: 90000, ERROR: 200}
+        cached:
+          type: boolean
+          description: true si le résultat vient du cache Redis
+
+    TimelineResponse:
+      type: object
+      properties:
+        hours:
+          type: integer
+          example: 24
+        end:
+          type: string
+          format: date-time
+          nullable: true
+        buckets:
           type: array
           items:
             type: object
             properties:
-              endpoint:
+              time:
                 type: string
-              avg_ms:
-                type: number
-              count:
+                format: date-time
+              total:
+                type: integer
+              errors:
                 type: integer
 
     SearchHistoryResponse:
@@ -528,36 +1280,30 @@ components:
 
     SearchHistoryItem:
       type: object
-      required: [id, query, created_at, results_count]
+      required: [id, query, executed_at, results_count]
       properties:
         id:
           type: string
+        type:
+          type: string
+          enum: [combined, global, filter]
+          description: Type de recherche (absent pour les anciennes entrées)
         query:
           type: string
-          example: level:ERROR service:flask
+          example: timeout
         filters:
           type: object
           additionalProperties: true
+          example: {level: ERROR, service: auth}
         results_count:
           type: integer
           example: 28
-        created_at:
+        executed_at:
           type: string
           format: date-time
         user_id:
           type: string
           nullable: true
-    HealthResponse:
-      type: object
-      required: [status, services]
-      properties:
-        status:
-          type: string
-          enum: [healthy, degraded, down]
-        services:
-          type: object
-          additionalProperties:
-            $ref: "#/components/schemas/ServiceStatus"
 
     Error:
       type: object
@@ -565,81 +1311,92 @@ components:
       properties:
         error:
           type: string
-          example: Invalid file format
+          example: "Format non supporté : utilisez un fichier .csv ou .json"
 
     PreviewResponse:
       type: object
-      required: [format, lines, preview]
+      required: [filename, type, rows, preview]
       properties:
-        format:
+        filename:
           type: string
-          enum: [csv, json, txt]
-        lines:
+          example: saas_logs.csv
+        type:
+          type: string
+          enum: [csv, json]
+        rows:
           type: integer
-          description: Nombre de lignes lues pour la prévisualisation
-          example: 10
-        columns:
-          type: array
-          items:
-            type: string
-          description: Noms des colonnes (CSV uniquement)
+          description: Nombre de lignes de données du fichier
+          example: 5000
         preview:
           type: array
           items:
             type: object
+            additionalProperties: true
           description: Les 10 premières lignes
-        size_bytes:
-          type: integer
-          example: 24576
 
     UploadResponse:
       type: object
-      required: [file_id, status, message]
+      required: [file_id, filename, status, rows, size_bytes, uploaded_at]
       properties:
         file_id:
           type: string
-          format: uuid
-          example: 672a1b2c3d4e5f6789012345
-        status:
-          type: string
-          enum: [queued, processing]
-          example: queued
-        message:
-          type: string
-          example: File accepted, ingestion started
+          example: f20261125103045a1b2
         filename:
           type: string
-          example: nginx_access.csv
+          example: saas_logs.csv
+        status:
+          type: string
+          enum: [queued]
+          example: queued
+        rows:
+          type: integer
+          description: Nombre de lignes validées
+          example: 5000
+        size_bytes:
+          type: integer
+          example: 524288
+        uploaded_at:
+          type: string
+          format: date-time
 
     FileDetail:
       type: object
-      required: [id, filename, format, status, uploaded_at]
+      required: [file_id, filename, type, status, uploaded_at]
       properties:
-        id:
+        file_id:
           type: string
+          example: f20261125103045a1b2
         filename:
           type: string
-        format:
+        type:
           type: string
-          enum: [csv, json, txt]
+          enum: [csv, json]
         status:
           type: string
           enum: [queued, processing, indexed, error]
         size_bytes:
           type: integer
+        rows_validated:
+          type: integer
+          description: Lignes validées à l'upload
+        logs_count:
+          type: integer
+          nullable: true
+          description: Logs réellement indexés dans Elasticsearch
         uploaded_at:
           type: string
           format: date-time
+        uploaded_by:
+          type: string
+          nullable: true
         indexed_at:
           type: string
           format: date-time
           nullable: true
-        error_message:
+        error:
           type: string
           nullable: true
-        lines_count:
-          type: integer
-          nullable: true
+          description: Message d'erreur si le statut est error
 
     FileListResponse:
       type: object
@@ -655,3 +1412,421 @@ components:
           type: integer
         per_page:
           type: integer
+
+    AlertCondition:
+      type: object
+      required: [type]
+      properties:
+        type:
+          type: string
+          enum: [threshold, pattern, silence, anomaly]
+          description: |
+            `threshold` : nombre de logs comparé à un seuil. `pattern` : messages correspondant à une expression régulière.
+            `silence` : aucun log reçu. `anomaly` : volume anormal par rapport aux fenêtres précédentes.
+        operator:
+          type: string
+          enum: [">", ">=", "<", "<=", "=="]
+          default: ">"
+          description: threshold uniquement
+        value:
+          type: number
+          description: threshold uniquement (seuil)
+          example: 100
+        regex:
+          type: string
+          description: pattern uniquement. Syntaxe Lucene (ex. `time.*out`), insensible à la casse
+        min_matches:
+          type: integer
+          default: 1
+          description: pattern uniquement
+        sensitivity:
+          type: number
+          default: 3
+          minimum: 1
+          maximum: 10
+          description: anomaly uniquement (écarts-types au-dessus de la moyenne)
+        baseline_windows:
+          type: integer
+          default: 6
+          minimum: 2
+          maximum: 24
+          description: anomaly uniquement (nombre de fenêtres précédentes comparées)
+
+    AlertNotifications:
+      type: object
+      properties:
+        email:
+          type: object
+          properties:
+            enabled:
+              type: boolean
+              default: true
+            recipients:
+              type: array
+              items:
+                type: string
+                format: email
+            subject_template:
+              type: string
+              example: "[{severity}] {rule_name}"
+            body_template:
+              type: string
+              description: "Variables : {rule_name}, {severity}, {observed}, {window}, {message}"
+        webhook:
+          type: object
+          properties:
+            enabled:
+              type: boolean
+              default: true
+            type:
+              type: string
+              enum: [slack, discord, teams, custom]
+              default: custom
+            url:
+              type: string
+              example: https://hooks.slack.com/services/XXX
+            payload_template:
+              type: object
+              additionalProperties: true
+              nullable: true
+            max_retries:
+              type: integer
+              default: 3
+              minimum: 0
+              maximum: 5
+
+    AlertEscalationLevel:
+      type: object
+      required: [after_minutes]
+      properties:
+        level:
+          type: integer
+          readOnly: true
+          description: 2 ou 3, attribué selon la position dans la liste
+        after_minutes:
+          type: integer
+          description: Délai sans résolution avant l'escalation
+          example: 15
+        raise_severity:
+          type: boolean
+          default: true
+        notify:
+          type: array
+          items:
+            type: string
+            format: email
+
+    AlertRuleInput:
+      type: object
+      required: [name, condition]
+      properties:
+        name:
+          type: string
+          maxLength: 100
+        description:
+          type: string
+          maxLength: 500
+        condition:
+          $ref: "#/components/schemas/AlertCondition"
+        window:
+          type: string
+          enum: [5m, 15m, 1h, 24h]
+          default: 15m
+        severity:
+          type: string
+          enum: [low, medium, high, critical]
+          default: medium
+        filters:
+          type: object
+          description: Restreint les logs surveillés (level, service, endpoint, http_method, status_code, user_id)
+          additionalProperties: true
+        es_query:
+          type: object
+          nullable: true
+          description: Requête Elasticsearch (Query DSL) ajoutée aux filtres. Les scripts sont refusés
+          additionalProperties: true
+        cooldown_minutes:
+          type: integer
+          default: 15
+          minimum: 0
+          maximum: 1440
+        enabled:
+          type: boolean
+          default: true
+        notifications:
+          $ref: "#/components/schemas/AlertNotifications"
+        escalation:
+          type: array
+          maxItems: 2
+          items:
+            $ref: "#/components/schemas/AlertEscalationLevel"
+      example:
+        name: Pic d'erreurs 5xx
+        description: Alerter DevOps si plus de 100 erreurs serveur en 1 heure
+        condition: {type: threshold, operator: ">", value: 100}
+        window: 1h
+        severity: high
+        filters: {level: ERROR}
+        cooldown_minutes: 30
+        notifications:
+          email: {recipients: [devops@example.com]}
+        escalation:
+          - {after_minutes: 15, notify: [lead@example.com]}
+          - {after_minutes: 60}
+
+    AlertRule:
+      allOf:
+        - $ref: "#/components/schemas/AlertRuleInput"
+        - type: object
+          properties:
+            rule_id:
+              type: string
+              example: r20261125103045a1b2
+            created_at:
+              type: string
+              format: date-time
+            updated_at:
+              type: string
+              format: date-time
+            last_evaluated_at:
+              type: string
+              format: date-time
+              nullable: true
+            last_triggered_at:
+              type: string
+              format: date-time
+              nullable: true
+
+    AlertRuleListResponse:
+      type: object
+      required: [items, total, page, per_page]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/AlertRule"
+        total:
+          type: integer
+        page:
+          type: integer
+        per_page:
+          type: integer
+
+    RuleEvaluation:
+      type: object
+      properties:
+        triggered:
+          type: boolean
+          description: true si la condition est remplie
+        observed:
+          type: number
+          description: Valeur mesurée sur la fenêtre
+        threshold:
+          type: number
+          description: Seuil comparé (limite calculée pour une anomalie)
+        operator:
+          type: string
+        type:
+          type: string
+        window:
+          type: string
+        window_start:
+          type: string
+          format: date-time
+        window_end:
+          type: string
+          format: date-time
+        evaluated_at:
+          type: string
+          format: date-time
+        message:
+          type: string
+          example: "150 log(s) sur 1h (condition : > 100)"
+        baseline_mean:
+          type: number
+          description: anomaly uniquement
+        baseline_std:
+          type: number
+          description: anomaly uniquement
+
+    RuleTestResponse:
+      type: object
+      properties:
+        rule:
+          $ref: "#/components/schemas/AlertRuleInput"
+        evaluation:
+          $ref: "#/components/schemas/RuleEvaluation"
+
+    EvaluateResponse:
+      type: object
+      properties:
+        evaluation:
+          $ref: "#/components/schemas/RuleEvaluation"
+        alert:
+          allOf:
+            - $ref: "#/components/schemas/Alert"
+          nullable: true
+        skipped:
+          type: string
+          nullable: true
+          enum: [incident_open, cooldown]
+          description: Motif pour lequel aucune alerte n'a été créée alors que la règle se déclenche
+
+    AlertComment:
+      type: object
+      properties:
+        text:
+          type: string
+        author:
+          type: string
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+
+    Alert:
+      type: object
+      properties:
+        alert_id:
+          type: string
+          example: a20261125110000c3d4
+        rule_id:
+          type: string
+        rule_name:
+          type: string
+        severity:
+          type: string
+          enum: [low, medium, high, critical]
+        status:
+          type: string
+          enum: [active, acknowledged, snoozed, resolved]
+        message:
+          type: string
+        observed:
+          type: number
+        condition:
+          $ref: "#/components/schemas/AlertCondition"
+        window:
+          type: string
+        triggered_at:
+          type: string
+          format: date-time
+        acknowledged_at:
+          type: string
+          format: date-time
+          nullable: true
+        acknowledged_by:
+          type: string
+          nullable: true
+        resolved_at:
+          type: string
+          format: date-time
+          nullable: true
+        resolved_by:
+          type: string
+          nullable: true
+        snoozed_until:
+          type: string
+          format: date-time
+          nullable: true
+        escalation_level:
+          type: integer
+          default: 1
+        comments:
+          type: array
+          items:
+            $ref: "#/components/schemas/AlertComment"
+
+    AlertListResponse:
+      type: object
+      required: [items, total, page, per_page]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Alert"
+        total:
+          type: integer
+        page:
+          type: integer
+        per_page:
+          type: integer
+
+    AlertActionRequest:
+      type: object
+      properties:
+        by:
+          type: string
+          maxLength: 50
+          example: mimou
+
+    SnoozeRequest:
+      type: object
+      required: [minutes]
+      properties:
+        minutes:
+          type: integer
+          minimum: 1
+          maximum: 10080
+          example: 30
+        by:
+          type: string
+          maxLength: 50
+
+    CommentRequest:
+      type: object
+      required: [text]
+      properties:
+        text:
+          type: string
+          maxLength: 1000
+          example: Je regarde le service auth
+        author:
+          type: string
+          maxLength: 50
+
+    AlertStats:
+      type: object
+      properties:
+        period_days:
+          type: integer
+        total:
+          type: integer
+        active:
+          type: integer
+        by_status:
+          type: object
+          additionalProperties:
+            type: integer
+        by_severity:
+          type: object
+          additionalProperties:
+            type: integer
+        per_day:
+          type: array
+          items:
+            type: object
+            properties:
+              date:
+                type: string
+                format: date
+              count:
+                type: integer
+        top_rules:
+          type: array
+          description: Les 10 règles les plus fréquentes
+          items:
+            type: object
+            properties:
+              rule_id:
+                type: string
+              rule_name:
+                type: string
+              count:
+                type: integer
+        resolved_count:
+          type: integer
+        mttr_minutes:
+          type: number
+          nullable: true
+          description: Temps moyen de résolution (minutes), null si aucune alerte résolue
