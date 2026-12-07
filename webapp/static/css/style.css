@@ -1,0 +1,61 @@
+:root {
+  --lm-bg: #f4f6f9;
+}
+
+body {
+  background: var(--lm-bg);
+}
+
+.card {
+  border: 0;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .08);
+}
+
+/* Cartes d'indicateurs (KPI) */
+.kpi-card .kpi-icon {
+  width: 3rem;
+  height: 3rem;
+  border-radius: .75rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.5rem;
+}
+
+.kpi-card .kpi-value {
+  font-size: 1.75rem;
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+/* Graphiques : hauteur fixe pour que Chart.js reste responsive */
+.chart-box {
+  position: relative;
+  height: 280px;
+}
+
+/* Messages de logs : une ligne, coupée proprement */
+.log-message {
+  max-width: 40rem;
+}
+
+/* Zone de dépôt de fichiers (page upload) */
+.drop-zone {
+  border: 2px dashed #adb5bd;
+  border-radius: .75rem;
+  background: #fff;
+  padding: 2.5rem 1rem;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color .15s, background .15s;
+}
+
+.drop-zone.dragover {
+  border-color: #0d6efd;
+  background: #e7f1ff;
+}
+
+@media (max-width: 575.98px) {
+  .kpi-card .kpi-value { font-size: 1.4rem; }
+  .chart-box { height: 220px; }
+}

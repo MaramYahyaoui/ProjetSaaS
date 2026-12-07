@@ -18,6 +18,18 @@ def _get_file():
     return file
 
 
+def _ensure_trailing_newline(path):
+    """Logstash n'émet une ligne que si elle se termine par un saut de ligne :
+    sans lui, la dernière ligne du fichier ne serait jamais indexée."""
+    with open(path, "rb+") as f:
+        f.seek(0, os.SEEK_END)
+        if f.tell() == 0:
+            return
+        f.seek(-1, os.SEEK_END)
+        if f.read(1) != b"\n":
+            f.write(b"\n")
+
+
 @bp.post("/upload/preview")
 def preview():
     try:
@@ -44,6 +56,7 @@ def upload():
 
     file.stream.seek(0)
     file.save(tmp_path)
+    _ensure_trailing_newline(tmp_path)
     os.replace(tmp_path, final_path)  # Logstash ne voit jamais un fichier à moitié écrit
 
     uploaded_at = datetime.now(timezone.utc)

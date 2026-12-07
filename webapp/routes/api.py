@@ -83,6 +83,20 @@ def timeline():
                for b in res["aggregations"]["per_hour"]["buckets"]]
     return jsonify({"hours": hours, "end": _iso(end_ms), "buckets": buckets})
 
+@bp.get("/api/v1/services")
+def services():
+    """Liste des services présents dans les logs (alimente le filtre de la page recherche)."""
+    cached = get_cached("cache:services")
+    if cached is not None:
+        return jsonify(cached)
+    try:
+        res = get_es().search(index=INDEX, size=0, aggs={"services": {"terms": {"field": "service", "size": 100}}})
+    except Exception as exc:
+        return jsonify({"error": "Services indisponibles", "detail": type(exc).__name__}), 503
+    result = {"items": sorted(b["key"] for b in res["aggregations"]["services"]["buckets"])}
+    set_cached("cache:services", result, STATS_TTL)
+    return jsonify(result)
+
 
 @bp.get("/api/v1/logs/<log_id>")
 def log_detail(log_id):

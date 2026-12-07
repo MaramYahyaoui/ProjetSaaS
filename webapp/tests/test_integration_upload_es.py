@@ -41,6 +41,11 @@ def wait_for_indexing(file_id, expected):
     return False
 
 
+def delete_from_es(file_id):
+    requests.post(f"{ES}/logs-saas-*/_delete_by_query?refresh=true",
+                  json={"query": {"term": {"file_id": file_id}}}, timeout=10)
+
+
 @pytest.mark.parametrize("filename, content, rows", [
     ("pytest_integration.csv", make_csv(5), 5),
     ("pytest_integration.json", make_json(3), 3),
@@ -50,16 +55,16 @@ def test_upload_arrive_dans_elasticsearch(filename, content, rows):
     assert r.status_code == 202
     file_id = r.json()["file_id"]
 
-    assert wait_for_indexing(file_id, rows), f"{rows} logs attendus dans Elasticsearch après {TIMEOUT_S}s"
-    assert count_in_es(file_id) == rows
+    try:
+        assert wait_for_indexing(file_id, rows), f"{rows} logs attendus dans Elasticsearch après {TIMEOUT_S}s"
+        assert count_in_es(file_id) == rows
 
-    # le statut exposé par l'API passe bien à « indexed »
-    status = requests.get(f"{WEBAPP}/api/v1/files/{file_id}", timeout=10).json()
-    assert status["status"] == "indexed"
-    assert status["logs_count"] == rows
-
-    requests.post(f"{ES}/logs-saas-*/_delete_by_query?refresh=true",
-                  json={"query": {"term": {"file_id": file_id}}}, timeout=10)  # nettoyage
+        # le statut exposé par l'API passe bien à « indexed »
+        status = requests.get(f"{WEBAPP}/api/v1/files/{file_id}", timeout=10).json()
+        assert status["status"] == "indexed"
+        assert status["logs_count"] == rows
+    finally:
+        delete_from_es(file_id)  # nettoyage, même si une assertion échoue
 
 
 def test_fichier_invalide_rejete_sans_toucher_elasticsearch():
