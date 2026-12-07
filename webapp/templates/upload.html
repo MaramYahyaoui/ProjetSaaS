@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}Upload de logs{% endblock %}
+{% set breadcrumb = [("Upload", None)] %}
+
+{% block content %}
+<h1 class="h3 mb-3">Uploader des logs</h1>
+<div id="upload-config" data-max-mb="{{ max_upload_mb }}" hidden></div>
+<div class="row g-3">
+  <div class="col-12 col-xl-5">
+    <div class="card"><div class="card-body">
+      <h2 class="h6 card-title">1. Choisir un fichier</h2>
+
+      <div class="mb-3">
+        <label for="file-type" class="form-label small mb-1">Type de fichier</label>
+        <select id="file-type" class="form-select form-select-sm">
+          <option value="auto" selected>Détection automatique (extension)</option>
+          <option value="csv">CSV</option>
+          <option value="json">JSON (un objet par ligne)</option>
+        </select>
+      </div>
+
+      <div id="drop-zone" class="drop-zone" tabindex="0" role="button"
+           aria-label="Zone de dépôt : cliquez ou glissez un fichier">
+        <i class="bi bi-cloud-arrow-up fs-1 text-primary"></i>
+        <p class="mb-1 fw-semibold">Glissez-déposez votre fichier ici</p>
+        <p class="small text-muted mb-0">ou cliquez pour parcourir · .csv ou .json · {{ max_upload_mb }} Mo maximum</p>
+        <input type="file" id="file-input" class="d-none" accept=".csv,.json">
+      </div>
+
+      <div id="file-info" class="alert alert-light border d-none mt-3 mb-0 py-2">
+        <div class="d-flex justify-content-between align-items-center gap-2">
+          <div class="text-truncate">
+            <i class="bi bi-file-earmark-text"></i>
+            <strong id="file-name"></strong>
+            <span class="text-muted small" id="file-size"></span>
+          </div>
+          <button type="button" class="btn-close" id="clear-file" aria-label="Retirer le fichier"></button>
+        </div>
+      </div>
+
+      <div id="validation-error" class="alert alert-danger d-none mt-3 mb-0" role="alert"></div>
+    </div></div>
+
+    <div class="card mt-3 d-none" id="progress-card"><div class="card-body">
+      <h2 class="h6 card-title">3. Envoi et ingestion</h2>
+      <div class="progress" role="progressbar" aria-label="Progression de l'envoi" style="height: 1.25rem">
+        <div id="upload-bar" class="progress-bar progress-bar-striped progress-bar-animated" style="width: 0%">0 %</div>
+      </div>
+      <p class="small text-muted mt-2 mb-0" id="ingest-status"></p>
+    </div></div>
+  </div>
+
+  <div class="col-12 col-xl-7">
+    <div class="card"><div class="card-body">
+      <h2 class="h6 card-title">2. Prévisualisation</h2>
+      <p class="text-muted small mb-0" id="preview-empty">Sélectionnez un fichier pour afficher ses 10 premières lignes avant l'envoi.</p>
+      <div id="preview-box" class="d-none">
+        <p class="small mb-2"><span id="preview-summary"></span></p>
+        <div class="table-responsive preview-table">
+          <table class="table table-sm table-striped table-bordered mb-0 small">
+            <thead class="table-light"><tr id="preview-head"></tr></thead>
+            <tbody id="preview-body"></tbody>
+          </table>
+        </div>
+        <div class="d-flex gap-2 mt-3">
+          <button type="button" class="btn btn-primary" id="submit-btn"><i class="bi bi-cloud-upload"></i> Envoyer vers Elasticsearch</button>
+          <button type="button" class="btn btn-outline-secondary" id="cancel-btn">Annuler</button>
+        </div>
+      </div>
+    </div></div>
+  </div>
+</div>
+
+<div class="card mt-3">
+  <div class="card-header bg-white d-flex justify-content-between align-items-center">
+    <h2 class="h6 mb-0">Uploads récents</h2>
+    <button type="button" class="btn btn-sm btn-outline-primary" id="reload-files"><i class="bi bi-arrow-clockwise"></i> Actualiser</button>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr><th>Nom</th><th>Date d'upload</th><th class="text-end">Taille</th><th>Statut</th><th class="text-end">Logs</th></tr>
+      </thead>
+      <tbody id="recent-files">
+        <tr><td colspan="5" class="text-center text-muted py-4">Chargement…</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/upload.js') }}"></script>
+{% endblock %}
