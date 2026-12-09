@@ -27,13 +27,15 @@
         <nav aria-label="Navigation principale">
           <ul class="nav flex-column sidebar-nav">
             {# Ordre des maquettes. Décommenter une ligne quand sa page existe :
-               ('/fichiers', 'bi-files', 'Fichiers'), ('/historique', 'bi-clock-history', 'Historique'),
+                
                ('/alertes', 'bi-bell', 'Alertes'), ('/live', 'bi-broadcast', 'Live logs') #}
             {% for url, icon, label in [
               ('/', 'bi-speedometer2', 'Tableau de bord'),
               ('/upload', 'bi-cloud-upload', 'Upload'),
+              ('/fichiers', 'bi-files', 'Fichiers'),
               ('/recherche', 'bi-search', 'Recherche'),
               ('/resultats', 'bi-table', 'Résultats'),
+              ('/historique', 'bi-clock-history', 'Historique'),
               ('/kibana', 'bi-bar-chart-line', 'Dashboards'),
             ] %}
             {% set is_active = (request.path == '/') if url == '/' else request.path.startswith(url) %}

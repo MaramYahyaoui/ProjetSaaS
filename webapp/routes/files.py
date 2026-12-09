@@ -56,10 +56,28 @@ def list_files():
     per_page = min(max(request.args.get("per_page", 10, type=int), 1), 100)
     query = {"status": status} if status else {}
 
-    total = files.count_documents(query)
-    cursor = files.find(query).sort("uploaded_at", -1).skip((page - 1) * per_page).limit(per_page)
-    return jsonify({"items": [_serialize(d) for d in cursor], "total": total, "page": page, "per_page": per_page})
+    # Filtre par date d'upload : date_from inclus, date_to inclus (jusqu'à la fin de la journée)
+    date_range = {}
+    for operator, param in (("$gte", "date_from"), ("$lt", "date_to")):
+        value = request.args.get(param)
+        if not value:
+            continue
+        try:
+            day = datetime.strptime(value, "%Y-%m-%d").replace(tzinfo=timezone.utc)
+        except ValueError:
+            return jsonify({"error": f"{param} invalide (format AAAA-MM-JJ)"}), 400
+        date_range[operator] = day + timedelta(days=1) if param == "date_to" else day
+    if date_range:
+        query["uploaded_at"] = date_range
 
+    sort_field = request.args.get("sort", "uploaded_at")
+    if sort_field not in ("uploaded_at", "filename", "size_bytes", "logs_count", "status"):
+        sort_field = "uploaded_at"
+    direction = 1 if request.args.get("order") == "asc" else -1
+
+    total = files.count_documents(query)
+    cursor = files.find(query).sort(sort_field, direction).skip((page - 1) * per_page).limit(per_page)
+    return jsonify({"items": [_serialize(d) for d in cursor], "total": total, "page": page, "per_page": per_page})
 
 @bp.get("/api/v1/files/<file_id>")
 def get_file(file_id):

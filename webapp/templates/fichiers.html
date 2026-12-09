@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Fichiers uploadés{% endblock %}
+{% set breadcrumb = [("Fichiers", None)] %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h1 class="h3 mb-0">Fichiers uploadés</h1>
+  <div class="d-flex gap-2">
+    <a href="/upload" class="btn btn-primary btn-sm"><i class="bi bi-cloud-upload"></i> Uploader un fichier</a>
+    <button id="f-refresh" type="button" class="btn btn-outline-primary btn-sm"><i class="bi bi-arrow-clockwise"></i> Actualiser</button>
+  </div>
+</div>
+
+<div class="card mb-3">
+  <div class="card-body">
+    <div class="row g-3 align-items-end">
+      <div class="col-12 col-md-3">
+        <label for="f-status" class="form-label">Statut</label>
+        <select id="f-status" class="form-select">
+          <option value="">Tous</option>
+          <option value="queued">En attente</option>
+          <option value="processing">Ingestion en cours</option>
+          <option value="indexed">Indexé</option>
+          <option value="error">Erreur</option>
+        </select>
+      </div>
+      <div class="col-6 col-md-3">
+        <label for="f-from" class="form-label">Du</label>
+        <input type="date" id="f-from" class="form-control">
+      </div>
+      <div class="col-6 col-md-3">
+        <label for="f-to" class="form-label">Au</label>
+        <input type="date" id="f-to" class="form-control">
+      </div>
+      <div class="col-12 col-md-3 d-flex gap-2">
+        <button id="f-filter" type="button" class="btn btn-primary"><i class="bi bi-funnel"></i> Filtrer</button>
+        <button id="f-reset" type="button" class="btn btn-outline-secondary">Réinitialiser</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th><button type="button" class="btn btn-link p-0 text-body text-decoration-none fw-semibold" data-sort="filename">Nom <span class="sort-icon"></span></button></th>
+          <th>Type</th>
+          <th><button type="button" class="btn btn-link p-0 text-body text-decoration-none fw-semibold" data-sort="uploaded_at">Date d'upload <span class="sort-icon"></span></button></th>
+          <th class="text-end"><button type="button" class="btn btn-link p-0 text-body text-decoration-none fw-semibold" data-sort="size_bytes">Taille <span class="sort-icon"></span></button></th>
+          <th><button type="button" class="btn btn-link p-0 text-body text-decoration-none fw-semibold" data-sort="status">Statut <span class="sort-icon"></span></button></th>
+          <th class="text-end"><button type="button" class="btn btn-link p-0 text-body text-decoration-none fw-semibold" data-sort="logs_count">Logs <span class="sort-icon"></span></button></th>
+        </tr>
+      </thead>
+      <tbody id="files-body"></tbody>
+    </table>
+  </div>
+  <div class="card-footer d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <span id="f-summary" class="small text-muted"></span>
+    <div class="d-flex align-items-center gap-2">
+      <button id="f-prev" type="button" class="btn btn-outline-secondary btn-sm">Précédent</button>
+      <span id="f-page" class="small"></span>
+      <button id="f-next" type="button" class="btn btn-outline-secondary btn-sm">Suivant</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/fichiers.js') }}"></script>
+{% endblock %}
