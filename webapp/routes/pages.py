@@ -21,6 +21,9 @@ def search_page():
 def results_page():
     return render_template("resultats.html")
 
+@bp.get("/kibana")
+def kibana_page():
+    return render_template("kibana.html", kibana_url=current_app.config["KIBANA_URL"].rstrip("/"))
 
 def register_error_handlers(app):
     @app.errorhandler(404)

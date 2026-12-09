@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Dashboards Kibana{% endblock %}
+{% set breadcrumb = [("Dashboards Kibana", None)] %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h1 class="h3 mb-0">Dashboards</h1>
+  <div class="d-flex flex-wrap gap-2 align-items-center">
+    <span class="small text-muted">Dernières 24 h · refresh 30 s</span>
+    <a id="kibana-open" class="btn btn-outline-primary btn-sm" href="{{ kibana_url }}/app/dashboards"
+       target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-right"></i> Ouvrir Kibana</a>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-body p-0">
+    <div id="kibana-loading" class="text-center text-muted py-5">
+      <div class="spinner-border spinner-border-sm" role="status"></div> Chargement de Kibana…
+    </div>
+    <iframe id="kibana-frame" data-kibana-url="{{ kibana_url }}" class="kibana-frame d-none" title="Dashboard Kibana"></iframe>
+    <div id="kibana-error" class="alert alert-warning m-3 d-none" role="alert">
+      <i class="bi bi-exclamation-triangle"></i>
+      Kibana ne répond pas sur <code>{{ kibana_url }}</code>. Vérifie <code>docker compose ps</code>.
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/kibana.js') }}"></script>
+{% endblock %}

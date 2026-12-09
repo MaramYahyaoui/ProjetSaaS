@@ -1,8 +1,7 @@
 "use strict";
 
 const REFRESH_MS = 30000;
-const LEVEL_HEX = { DEBUG: "#6c757d", INFO: "#0dcaf0", WARNING: "#ffc107", ERROR: "#dc3545", CRITICAL: "#212529" };
-
+const LEVEL_HEX = { DEBUG: "#8a949e", INFO: "#2e9e5b", WARNING: "#e0a030", ERROR: "#e0605e", CRITICAL: "#9b1c1c" };
 let timelineChart = null;
 let levelChart = null;
 let timer = null;
@@ -65,7 +64,7 @@ async function loadTimeline() {
     data: {
       labels,
       datasets: [
-        { label: "Logs", data: totals, borderColor: "#0d6efd", backgroundColor: "rgba(13,110,253,.12)", fill: true, tension: 0.3 },
+        { label: "Logs", data: totals,borderColor: "#1d3a9e", backgroundColor: "rgba(29,58,158,.12)", fill: true, tension: 0.3 },
         { label: "Erreurs", data: errors, borderColor: "#dc3545", backgroundColor: "rgba(220,53,69,.12)", tension: 0.3 },
       ],
     },

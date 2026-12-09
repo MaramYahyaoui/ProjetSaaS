@@ -27,3 +27,8 @@ def test_page_resultats(client):
     assert r.status_code == 200
     assert b'id="results-table"' in r.data
     assert b"log-modal" in r.data
+
+def test_page_kibana(client):
+    r = client.get("/kibana")
+    assert r.status_code == 200
+    assert b'id="kibana-frame"' in r.data
