@@ -27,3 +27,18 @@ def test_page_resultats(client):
     assert r.status_code == 200
     assert b'id="results-table"' in r.data
     assert b"log-modal" in r.data
+
+def test_page_kibana(client):
+    r = client.get("/kibana")
+    assert r.status_code == 200
+    assert b'id="kibana-frame"' in r.data
+
+def test_page_fichiers(client):
+    r = client.get("/fichiers")
+    assert r.status_code == 200
+    assert b'id="files-body"' in r.data
+
+def test_page_historique(client):
+    r = client.get("/historique")
+    assert r.status_code == 200
+    assert b'id="h-body"' in r.data

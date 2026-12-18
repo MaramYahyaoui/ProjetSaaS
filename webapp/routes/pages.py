@@ -12,6 +12,13 @@ def dashboard():
 def upload_page():
     return render_template("upload.html", max_upload_mb=current_app.config["MAX_UPLOAD_MB"])
 
+@bp.get("/fichiers")
+def files_page():
+    return render_template("fichiers.html")
+    
+@bp.get("/historique")
+def history_page():
+    return render_template("historique.html")    
 @bp.get("/recherche")
 def search_page():
     return render_template("recherche.html")
@@ -21,6 +28,9 @@ def search_page():
 def results_page():
     return render_template("resultats.html")
 
+@bp.get("/kibana")
+def kibana_page():
+    return render_template("kibana.html", kibana_url=current_app.config["KIBANA_URL"].rstrip("/"))
 
 def register_error_handlers(app):
     @app.errorhandler(404)

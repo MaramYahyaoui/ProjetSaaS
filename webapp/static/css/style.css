@@ -1,59 +1,150 @@
+/* ===== Design system LogMonitor SaaS (maquettes UI/UX) ===== */
 :root {
-  --lm-bg: #f4f6f9;
+  --lm-primary: #1d3a9e;
+  --lm-primary-dark: #16307f;
+  --lm-primary-light: #e3e8ff;
+  --lm-text: #222222;
+  --lm-secondary: #555555;
+  --lm-border: #cccccc;
+  --lm-bg: #f4f4f4;
+  --lm-sidebar-w: 200px;
+
+  /* On redirige les variables de Bootstrap vers notre palette */
+  --bs-primary: #1d3a9e;
+  --bs-primary-rgb: 29, 58, 158;
+  --bs-primary-bg-subtle: #e3e8ff;
+  --bs-primary-text-emphasis: #16307f;
+  --bs-link-color: #1d3a9e;
+  --bs-link-color-rgb: 29, 58, 158;
+  --bs-link-hover-color: #16307f;
+  --bs-link-hover-color-rgb: 22, 48, 127;
+  --bs-body-font-family: system-ui, -apple-system, "Segoe UI", Inter, sans-serif;
+  --bs-body-font-size: .875rem;            /* 14 px */
+  --bs-body-color: #222222;
+  --bs-body-color-rgb: 34, 34, 34;
+  --bs-secondary-color: #555555;
+  --bs-border-color: #cccccc;
+  --bs-border-radius: 6px;
 }
 
-body {
-  background: var(--lm-bg);
+body { background: var(--lm-bg); color: var(--lm-text); }
+
+/* Titres et libellés */
+.h3, h1.h3 { font-size: 1.375rem; font-weight: 600; }   /* titre de page 22 px */
+.h6, .card-title { font-size: 1rem; font-weight: 600; }   /* titre de carte 16 px */
+.form-label, label { font-size: .8125rem; }              /* libellés 13 px */
+.badge { font-size: .75rem; border-radius: 10px; }       /* badges 12 px */
+pre, code, .font-mono { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: .8125rem; }
+
+/* Boutons et champs : 40 px de haut */
+.btn:not(.btn-sm):not(.btn-close), .form-control:not(.form-control-sm), .form-select:not(.form-select-sm) { min-height: 40px; }
+.btn:not(.btn-sm) { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; }
+.btn-primary {
+  --bs-btn-bg: #1d3a9e; --bs-btn-border-color: #1d3a9e;
+  --bs-btn-hover-bg: #16307f; --bs-btn-hover-border-color: #16307f;
+  --bs-btn-active-bg: #122867; --bs-btn-active-border-color: #122867;
+  --bs-btn-disabled-bg: #1d3a9e; --bs-btn-disabled-border-color: #1d3a9e;
+}
+.btn-outline-primary {
+  --bs-btn-color: #1d3a9e; --bs-btn-border-color: #1d3a9e;
+  --bs-btn-hover-bg: #1d3a9e; --bs-btn-hover-border-color: #1d3a9e;
+  --bs-btn-active-bg: #1d3a9e; --bs-btn-active-border-color: #1d3a9e;
+  --bs-btn-disabled-color: #1d3a9e; --bs-btn-disabled-border-color: #1d3a9e;
+}
+.progress { --bs-progress-height: 10px; }                /* barre de progression 10 px */
+
+/* Cartes : fond blanc, bordure 1 px, rayon 8 px */
+.card { border: 1px solid var(--lm-border); border-radius: 8px; box-shadow: none; }
+.card-header { border-radius: 8px 8px 0 0 !important; }
+
+/* Badges de niveau : le texte est toujours affiché, contraste >= 4,5:1 */
+.lvl { display: inline-block; padding: .2rem .55rem; border-radius: 10px; font-size: .75rem; font-weight: 600; line-height: 1.3; }
+.lvl-debug    { background: #e9ecef; color: #444444; }
+.lvl-info     { background: #dff3e3; color: #1e6b34; }
+.lvl-warning  { background: #fdf0d5; color: #7a4e00; }
+.lvl-error    { background: #fde0e0; color: #9b1c1c; }
+.lvl-critical { background: #9b1c1c; color: #ffffff; }
+
+/* ===== Mise en page : menu latéral + contenu ===== */
+.app-shell { display: flex; min-height: 100vh; }
+.app-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+.content { flex: 1 0 auto; padding: 1rem 1.5rem 1.5rem; }
+.site-footer {
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem 1rem;
+  padding: .75rem 1.5rem; background: #fff; border-top: 1px solid var(--lm-border);
+  color: var(--lm-secondary); font-size: .8125rem;
+}
+.site-footer a { color: var(--lm-secondary); }
+
+.mobile-bar {
+  display: flex; align-items: center; gap: .75rem; padding: .5rem 1rem;
+  background: #fff; border-bottom: 1px solid var(--lm-border); position: sticky; top: 0; z-index: 1020;
 }
 
-.card {
-  border: 0;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, .08);
+.sidebar { --bs-offcanvas-width: 240px; --bs-offcanvas-bg: #fff; }
+.sidebar-body { display: flex; flex-direction: column; padding: .75rem; gap: .5rem; }
+.sidebar-brand {
+  align-items: center; gap: .5rem; padding: .5rem .5rem 1rem; color: var(--lm-primary);
+  font-weight: 700; font-size: 1rem; text-decoration: none;
 }
+.sidebar-nav .nav-link, .sidebar-footer .nav-link {
+  display: flex; align-items: center; gap: .6rem; padding: .5rem .75rem; border-radius: 6px;
+  color: var(--lm-text); font-size: .875rem;
+}
+.sidebar-nav .nav-link:hover, .sidebar-footer .nav-link:hover { background: #f0f2fa; }
+.sidebar-nav .nav-link.active { background: var(--lm-primary-light); color: var(--lm-primary); font-weight: 600; }
+.sidebar-nav .nav-link i, .sidebar-footer .nav-link i { font-size: 1.1rem; }
+.sidebar-footer { margin-top: auto; padding-top: 1rem; border-top: 1px solid #e5e5e5; }
+.sidebar-note { padding: .5rem .5rem 0; color: var(--lm-secondary); font-size: .75rem; }
+
+@media (min-width: 768px) {
+  .sidebar-col {
+    flex: 0 0 var(--lm-sidebar-w); width: var(--lm-sidebar-w); background: #fff;
+    border-right: 1px solid var(--lm-border); position: sticky; top: 0; height: 100vh; overflow-y: auto;
+  }
+  .sidebar-body { min-height: 100vh; }
+}
+
+/* Tablette : le menu est réduit à des icônes */
+@media (min-width: 768px) and (max-width: 1024px) {
+  .sidebar-col { flex-basis: 64px; width: 64px; }
+  .sidebar .nav-label { display: none; }
+  .sidebar-brand, .sidebar-nav .nav-link, .sidebar-footer .nav-link { justify-content: center; padding-left: 0; padding-right: 0; }
+  .sidebar-body { padding: .75rem .5rem; }
+  #health-badge { text-align: center; padding: 0 !important; }
+}
+@media (max-width: 767.98px) {
+  .content { padding: .75rem 1rem 1rem; }
+}
+
+/* ===== Composants des pages ===== */
 
 /* Cartes d'indicateurs (KPI) */
 .kpi-card .kpi-icon {
-  width: 3rem;
-  height: 3rem;
-  border-radius: .75rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 1.5rem;
+  width: 3rem; height: 3rem; border-radius: .75rem;
+  display: flex; align-items: center; justify-content: center; font-size: 1.5rem;
 }
-
-.kpi-card .kpi-value {
-  font-size: 1.75rem;
-  font-weight: 600;
-  line-height: 1.1;
-}
+.kpi-card .kpi-value { font-size: 1.75rem; font-weight: 700; line-height: 1.1; }   /* 28 px */
 
 /* Graphiques : hauteur fixe pour que Chart.js reste responsive */
-.chart-box {
-  position: relative;
-  height: 280px;
-}
+.chart-box { position: relative; height: 280px; }
 
 /* Messages de logs : une ligne, coupée proprement */
-.log-message {
-  max-width: 40rem;
-}
+.log-message { max-width: 40rem; }
 
-/* Zone de dépôt de fichiers (page upload) */
+/* Zone de dépôt de fichiers (page upload) : pointillés */
 .drop-zone {
-  border: 2px dashed #adb5bd;
-  border-radius: .75rem;
-  background: #fff;
-  padding: 2.5rem 1rem;
-  text-align: center;
-  cursor: pointer;
+  border: 2px dashed #adb5bd; border-radius: 8px; background: #fff;
+  padding: 2.5rem 1rem; text-align: center; cursor: pointer;
   transition: border-color .15s, background .15s;
 }
+.drop-zone.dragover { border-color: var(--lm-primary); background: var(--lm-primary-light); }
 
-.drop-zone.dragover {
-  border-color: #0d6efd;
-  background: #e7f1ff;
-}
+/* Aperçu du fichier (page upload) */
+.preview-table { max-height: 22rem; }
+
+/* Dashboard Kibana intégré (page /kibana) */
+.kibana-frame { width: 100%; height: 75vh; min-height: 34rem; border: 0; background: #fff; }
 
 @media (max-width: 575.98px) {
   .kpi-card .kpi-value { font-size: 1.4rem; }

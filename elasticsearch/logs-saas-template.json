@@ -1,0 +1,42 @@
+{
+  "index_patterns": ["logs-saas-*"],
+  "priority": 500,
+  "_meta": { "description": "Mapping des logs du scénario SaaS (LogMonitor)" },
+  "template": {
+    "settings": {
+      "number_of_shards": 1,
+      "number_of_replicas": 0,
+      "index.lifecycle.name": "logs-saas-policy"
+    },
+    "mappings": {
+      "dynamic_templates": [
+        {
+          "strings_as_keywords": {
+            "match_mapping_type": "string",
+            "mapping": { "type": "keyword", "ignore_above": 1024 }
+          }
+        }
+      ],
+      "properties": {
+        "@timestamp":        { "type": "date" },
+        "level":             { "type": "keyword" },
+        "service":           { "type": "keyword" },
+        "endpoint":          { "type": "keyword" },
+        "http_method":       { "type": "keyword" },
+        "status_code":       { "type": "integer" },
+        "response_time_ms":  { "type": "float" },
+        "query_duration_ms": { "type": "float" },
+        "client_ip":         { "type": "ip" },
+        "user_id":           { "type": "keyword" },
+        "feature":           { "type": "keyword" },
+        "message": {
+          "type": "text",
+          "fields": { "keyword": { "type": "keyword", "ignore_above": 1024 } }
+        },
+        "file_id":           { "type": "keyword" },
+        "source_file":       { "type": "keyword" },
+        "tags":              { "type": "keyword" }
+      }
+    }
+  }
+}

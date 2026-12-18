@@ -7,6 +7,7 @@ class Config:
     MAX_CONTENT_LENGTH = MAX_UPLOAD_MB * 1024 * 1024
     UPLOAD_DIR = os.getenv("UPLOAD_DIR", "/data/logs")
     ES_HOST = os.getenv("ES_HOST", "http://elasticsearch:9200")
+    KIBANA_URL = os.getenv("KIBANA_URL", "http://localhost:5601")  # URL de Kibana côté navigateur
     MONGO_HOST = os.getenv("MONGO_HOST", "mongodb")
     MONGO_PORT = int(os.getenv("MONGO_PORT", "27017"))
     MONGO_USER = os.getenv("MONGO_USER")

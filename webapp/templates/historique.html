@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Historique des recherches{% endblock %}
+{% set breadcrumb = [("Historique", None)] %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h1 class="h3 mb-0">Historique des recherches</h1>
+  <button id="h-clear" type="button" class="btn btn-outline-danger btn-sm"><i class="bi bi-trash"></i> Effacer l'historique</button>
+</div>
+
+<div class="card">
+  <div class="card-body border-bottom">
+    <label for="h-filter" class="form-label mb-1">Rechercher dans l'historique</label>
+    <input id="h-filter" type="search" class="form-control" placeholder="ex : timeout">
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr><th>Date</th><th>Requête</th><th>Filtres</th><th class="text-end">Résultats</th><th class="text-end">Action</th></tr>
+      </thead>
+      <tbody id="h-body"></tbody>
+    </table>
+  </div>
+  <div class="card-footer d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <span id="h-summary" class="small text-muted"></span>
+    <div class="d-flex align-items-center gap-2">
+      <button id="h-prev" type="button" class="btn btn-outline-secondary btn-sm">Précédent</button>
+      <span id="h-page" class="small"></span>
+      <button id="h-next" type="button" class="btn btn-outline-secondary btn-sm">Suivant</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/historique.js') }}"></script>
+{% endblock %}

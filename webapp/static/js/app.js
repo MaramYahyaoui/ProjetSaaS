@@ -2,16 +2,16 @@
 
 /* Utilitaires partagés par toutes les pages */
 
-const LEVEL_COLORS = { DEBUG: "secondary", INFO: "info", WARNING: "warning", ERROR: "danger", CRITICAL: "dark" };
-
 function escapeHtml(value) {
   return String(value ?? "").replace(/[&<>"']/g, (c) => (
     { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]
   ));
 }
 
+/* Badge de niveau : le texte est toujours affiché (jamais la couleur seule) */
 function levelBadge(level) {
-  return `<span class="badge text-bg-${LEVEL_COLORS[level] || "secondary"}">${escapeHtml(level)}</span>`;
+  const known = ["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"].includes(level);
+  return `<span class="lvl lvl-${known ? level.toLowerCase() : "debug"}">${escapeHtml(level)}</span>`;
 }
 
 function formatDate(iso) {
@@ -23,6 +23,7 @@ function formatDate(iso) {
 function formatNumber(value) {
   return value === null || value === undefined ? "—" : Number(value).toLocaleString("fr-FR");
 }
+
 function formatSize(bytes) {
   if (bytes === null || bytes === undefined) return "—";
   if (bytes < 1024) return `${bytes} o`;
@@ -75,7 +76,8 @@ function showMessage(type, text, timeout = 6000) {
   }
 }
 
-/* Pastille « services » de la barre de navigation, alimentée par /health */
+/* Pastille « services » du menu latéral, alimentée par /health.
+   Le texte est dans .nav-label : il disparaît quand le menu est réduit à des icônes (tablette). */
 async function refreshHealth() {
   const badge = document.getElementById("health-badge");
   if (!badge) return;
@@ -86,9 +88,9 @@ async function refreshHealth() {
     const [color, label] = styles[data.status] || ["secondary", "Inconnu"];
     const details = Object.entries(data.services || {}).map(([name, s]) => `${name} : ${s.status}`).join(" · ");
     badge.title = details;
-    badge.innerHTML = `<span class="badge text-bg-${color}"><i class="bi bi-circle-fill small"></i> ${label}</span>`;
+    badge.innerHTML = `<span class="badge text-bg-${color}"><i class="bi bi-circle-fill small"></i><span class="nav-label"> ${label}</span></span>`;
   } catch (e) {
-    badge.innerHTML = '<span class="badge text-bg-danger">Serveur injoignable</span>';
+    badge.innerHTML = '<span class="badge text-bg-danger"><i class="bi bi-circle-fill small"></i><span class="nav-label"> Serveur injoignable</span></span>';
   }
 }
 
