@@ -29,7 +29,19 @@ services:
       timeout: 10s
       retries: 20
       start_period: 60s
-
+  es-setup:
+    image: curlimages/curl:8.8.0
+    volumes:
+      - ./elasticsearch:/setup:ro
+    networks: [monitoring-net]
+    depends_on:
+      elasticsearch: {condition: service_healthy}
+    restart: "no"
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        curl -sf -X PUT http://elasticsearch:9200/_ilm/policy/logs-saas-policy -H 'Content-Type: application/json' -d @/setup/logs-saas-ilm.json &&
+        curl -sf -X PUT http://elasticsearch:9200/_index_template/logs-saas -H 'Content-Type: application/json' -d @/setup/logs-saas-template.json
   logstash:
     image: docker.elastic.co/logstash/logstash:${ELASTIC_VERSION:-8.13.4}
     environment:
@@ -44,8 +56,9 @@ services:
     networks: [monitoring-net]
     depends_on:
       elasticsearch: {condition: service_healthy}
+      es-setup: {condition: service_completed_successfully}
     healthcheck:
-      test: ["CMD-SHELL", "curl -fs http://localhost:9600/ >/dev/null"]
+      test: ["CMD-SHELL", "bash -c 'echo > /dev/tcp/127.0.0.1/9600'"]
       interval: 15s
       timeout: 10s
       retries: 20
