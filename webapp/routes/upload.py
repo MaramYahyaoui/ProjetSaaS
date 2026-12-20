@@ -1,7 +1,7 @@
 import os
 import uuid
 from datetime import datetime, timezone
-
+from flask_login import current_user
 from flask import Blueprint, current_app, jsonify, request
 from werkzeug.utils import secure_filename
 
@@ -64,7 +64,7 @@ def upload():
     get_mongo()["files"].insert_one({
         "file_id": file_id, "filename": safe_name, "type": file_type, "size_bytes": size_bytes,
         "status": "queued", "rows_validated": count, "logs_count": None,
-        "uploaded_at": uploaded_at, "uploaded_by": None,
+        "uploaded_at": uploaded_at, "uploaded_by": current_user.id, "uploaded_by_email": current_user.email,
     })
     return jsonify({"file_id": file_id, "filename": safe_name, "status": "queued", "rows": count,
                     "size_bytes": size_bytes, "uploaded_at": uploaded_at.isoformat()}), 202

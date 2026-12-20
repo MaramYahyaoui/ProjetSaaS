@@ -1,7 +1,7 @@
 import os
 import re
 
-from conftest import as_upload, make_csv, make_json
+from conftest import as_upload, make_csv, make_json, make_txt
 
 
 def post(client, content, filename, url="/upload"):
@@ -72,3 +72,17 @@ def test_preview_ne_sauvegarde_rien(client, mongo, tmp_path):
     assert len(body["preview"]) == 10
     assert os.listdir(tmp_path) == []
     mongo["files"].insert_one.assert_not_called()
+    
+def test_upload_txt_accepte(client, mongo, tmp_path):
+    r = post(client, make_txt(4), "slow_sql.txt")
+    body = r.get_json()
+    assert r.status_code == 202
+    assert body["rows"] == 4
+    assert os.listdir(tmp_path) == [f"{body['file_id']}__slow_sql.txt"]
+    assert mongo["files"].insert_one.call_args.args[0]["type"] == "txt"
+
+def test_upload_associe_le_fichier_a_l_utilisateur(client, mongo):
+    post(client, make_csv(1), "logs.csv")
+    doc = mongo["files"].insert_one.call_args.args[0]
+    assert doc["uploaded_by"] == "0" * 24
+    assert doc["uploaded_by_email"] == "admin@test.io"

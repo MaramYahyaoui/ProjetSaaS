@@ -22,11 +22,15 @@ def test_page_recherche(client):
     assert b'id="date_from"' in r.data
 
 
-def test_page_resultats(client):
-    r = client.get("/resultats")
+def test_page_recherche_contient_le_tableau_de_resultats(client):
+    r = client.get("/recherche")
     assert r.status_code == 200
     assert b'id="results-table"' in r.data
     assert b"log-modal" in r.data
+
+
+def test_ancienne_page_resultats_supprimee(client):
+    assert client.get("/resultats", headers={"Accept": "text/html"}).status_code == 404
 
 def test_page_kibana(client):
     r = client.get("/kibana")
@@ -42,3 +46,8 @@ def test_page_historique(client):
     r = client.get("/historique")
     assert r.status_code == 200
     assert b'id="h-body"' in r.data
+
+def test_page_alertes(client):
+    r = client.get("/alertes")
+    assert r.status_code == 200
+    assert b'id="alerts-body"' in r.data

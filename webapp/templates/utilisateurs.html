@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Utilisateurs{% endblock %}
+{% set breadcrumb = [("Administration", None), ("Utilisateurs", None)] %}
+
+{% block content %}
+<h1 class="h3 mb-3">Gestion des utilisateurs</h1>
+<div class="row g-3">
+  <div class="col-12 col-xl-4">
+    <div class="card">
+      <div class="card-header bg-white"><h2 class="h6 mb-0">Nouvel utilisateur</h2></div>
+      <div class="card-body">
+        <form id="user-form" novalidate>
+          <div class="mb-3">
+            <label for="u-name" class="form-label">Nom</label>
+            <input type="text" class="form-control" id="u-name" required>
+          </div>
+          <div class="mb-3">
+            <label for="u-email" class="form-label">Adresse e-mail</label>
+            <input type="email" class="form-control" id="u-email" required>
+          </div>
+          <div class="mb-3">
+            <label for="u-password" class="form-label">Mot de passe initial</label>
+            <input type="password" class="form-control" id="u-password" minlength="8" autocomplete="new-password" required>
+          </div>
+          <div class="mb-3">
+            <label for="u-role" class="form-label">Rôle</label>
+            <select id="u-role" class="form-select">
+              <option value="user">Utilisateur</option>
+              <option value="admin">Administrateur</option>
+            </select>
+          </div>
+          <button type="submit" class="btn btn-primary w-100"><i class="bi bi-person-plus"></i> Créer le compte</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-xl-8">
+    <div class="card"><div class="card-body">
+      <div class="table-responsive">
+        <table class="table align-middle mb-0">
+          <thead class="table-light">
+            <tr><th>Nom</th><th>E-mail</th><th>Rôle</th><th>Actif</th><th>Dernière connexion</th></tr>
+          </thead>
+          <tbody id="users-body"><tr><td colspan="5" class="text-muted">Chargement…</td></tr></tbody>
+        </table>
+      </div>
+    </div></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/utilisateurs.js') }}"></script>
+{% endblock %}

@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
   {% block head %}{% endblock %}
 </head>
-<body>
+<body data-role="{{ current_user.role if current_user.is_authenticated else '' }}">
 <div class="app-shell">
 
   <!-- Menu latéral : fixe sur desktop, icônes seules sur tablette, tiroir (hamburger) sur mobile -->
@@ -26,16 +26,14 @@
 
         <nav aria-label="Navigation principale">
           <ul class="nav flex-column sidebar-nav">
-            {# Ordre des maquettes. Décommenter une ligne quand sa page existe :
-                
-               ('/alertes', 'bi-bell', 'Alertes'), ('/live', 'bi-broadcast', 'Live logs') #}
+
             {% for url, icon, label in [
               ('/', 'bi-speedometer2', 'Tableau de bord'),
               ('/upload', 'bi-cloud-upload', 'Upload'),
               ('/fichiers', 'bi-files', 'Fichiers'),
               ('/recherche', 'bi-search', 'Recherche'),
-              ('/resultats', 'bi-table', 'Résultats'),
               ('/historique', 'bi-clock-history', 'Historique'),
+              ('/alertes', 'bi-bell', 'Alertes'),
               ('/kibana', 'bi-bar-chart-line', 'Dashboards'),
             ] %}
             {% set is_active = (request.path == '/') if url == '/' else request.path.startswith(url) %}
@@ -45,6 +43,14 @@
               </a>
             </li>
             {% endfor %}
+
+            {% if current_user.is_authenticated and current_user.is_admin %}
+            <li class="nav-item">
+              <a class="nav-link {{ 'active' if request.path.startswith('/admin') }}" href="/admin/utilisateurs" title="Utilisateurs">
+                <i class="bi bi-people"></i><span class="nav-label">Utilisateurs</span>
+              </a>
+            </li>
+            {% endif %}
           </ul>
         </nav>
 
@@ -52,6 +58,19 @@
           <a class="nav-link" href="/api/docs" target="_blank" rel="noopener" title="Documentation de l'API">
             <i class="bi bi-braces"></i><span class="nav-label">API</span>
           </a>
+
+          {% if current_user.is_authenticated %}
+          <div class="px-2 py-2 small">
+            <div class="fw-semibold text-truncate nav-label">{{ current_user.name }}</div>
+            <span class="badge text-bg-{{ 'primary' if current_user.is_admin else 'secondary' }} nav-label">{{ current_user.role }}</span>
+          </div>
+          <form method="post" action="/logout">
+            <button type="submit" class="nav-link border-0 bg-transparent w-100" title="Se déconnecter">
+              <i class="bi bi-box-arrow-right"></i><span class="nav-label">Déconnexion</span>
+            </button>
+          </form>
+          {% endif %}
+
           <div class="px-2 py-1" id="health-badge" title="État des services">
             <span class="badge text-bg-secondary">…</span>
           </div>

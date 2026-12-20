@@ -1,0 +1,22 @@
+{% extends "auth_base.html" %}
+{% block title %}Connexion{% endblock %}
+{% block form %}
+<h2 class="h5 mb-3">Connexion</h2>
+{% if error %}<div class="alert alert-danger py-2" role="alert">{{ error }}</div>{% endif %}
+<form method="post" novalidate>
+  <div class="mb-3">
+    <label for="email" class="form-label">Adresse e-mail</label>
+    <input type="email" class="form-control" id="email" name="email" placeholder="prenom.nom@entreprise.com" autocomplete="username" required autofocus>  </div>
+  <div class="mb-3">
+    <label for="password" class="form-label">Mot de passe</label>
+    <input type="password" class="form-control" id="password" name="password" autocomplete="current-password" required>
+  </div>
+  <button type="submit" class="btn btn-primary w-100">Se connecter</button>
+</form>
+{% if first_user %}
+<hr>
+<p class="small text-center mb-0">Aucun compte n'existe encore. <a href="/register">Créer le compte administrateur</a></p>
+{% else %}
+<p class="small text-muted text-center mt-3 mb-0">Les comptes sont créés par un administrateur.</p>
+{% endif %}
+{% endblock %}

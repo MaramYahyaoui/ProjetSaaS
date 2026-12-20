@@ -91,6 +91,27 @@
     </table>
   </div>
 </div>
+<!-- Graphiques des métadonnées des fichiers (MongoDB) -->
+<div class="row g-3 mb-3">
+  <div class="col-12 col-md-6 col-xl-3">
+    <div class="card h-100"><div class="card-body">
+      <h2 class="h6 card-title">Fichiers par statut</h2>
+      <div class="chart-box"><canvas id="status-chart" aria-label="Fichiers par statut"></canvas></div>
+    </div></div>
+  </div>
+  <div class="col-12 col-md-6 col-xl-3">
+    <div class="card h-100"><div class="card-body">
+      <h2 class="h6 card-title">Fichiers par type</h2>
+      <div class="chart-box"><canvas id="type-chart" aria-label="Fichiers par type"></canvas></div>
+    </div></div>
+  </div>
+  <div class="col-12 col-xl-6">
+    <div class="card h-100"><div class="card-body">
+      <h2 class="h6 card-title">Logs indexés par fichier <small class="text-muted">(8 derniers uploads)</small></h2>
+      <div class="chart-box"><canvas id="files-logs-chart" aria-label="Logs indexés par fichier"></canvas></div>
+    </div></div>
+  </div>
+</div>
 <!-- Fichiers uploadés : métadonnées stockées dans MongoDB -->
 <div class="card mb-3">
   <div class="card-header bg-white d-flex justify-content-between align-items-center">
@@ -121,11 +142,7 @@
     </div></a>
   </div>
   <div class="col-12 col-md-4">
-    <a href="/recherche" class="card h-100 text-decoration-none text-body"><div class="card-body">
-      <i class="bi bi-search fs-3 text-primary"></i>
-      <h3 class="h6 mt-2">Rechercher dans les logs</h3>
-      <p class="small text-muted mb-0">Recherche globale ou par filtres, export CSV.</p>
-    </div></a>
+  <a href="/recherche" class="btn btn-sm btn-outline-primary">Rechercher dans les logs</a>
   </div>
   <div class="col-12 col-md-4">
     <a href="/kibana" class="card h-100 text-decoration-none text-body"><div class="card-body">

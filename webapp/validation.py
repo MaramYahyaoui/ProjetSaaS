@@ -1,11 +1,16 @@
 import csv
 import json
+import re
 
 EXPECTED_COLUMNS = ["timestamp", "level", "service", "endpoint", "http_method", "status_code",
                     "response_time_ms", "client_ip", "user_id", "feature", "query_duration_ms", "message"]
 REQUIRED_JSON_FIELDS = {"timestamp", "level", "service"}
-ALLOWED_TYPES = {"csv", "json"}
+ALLOWED_TYPES = {"csv", "json", "txt"}
 PREVIEW_LINES = 10
+TXT_FIELDS = ("timestamp", "level", "service", "message")
+TXT_FORMAT = "AAAA-MM-JJThh:mm:ss[.mmm][Z] NIVEAU service message"
+TXT_LINE = re.compile(r"^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})?)"
+                      r" (DEBUG|INFO|WARNING|ERROR|CRITICAL) (\S+) (.+)$")
 
 
 class ValidationError(Exception):
@@ -63,13 +68,33 @@ def _validate_json(stream):
     return count, preview
 
 
+def _validate_txt(stream):
+    preview, count = [], 0
+    for line_no, line in enumerate(_lines(stream), start=1):
+        line = line.rstrip("\r\n")
+        if not line.strip():
+            continue
+        match = TXT_LINE.match(line)
+        if not match:
+            raise ValidationError(f"Ligne {line_no} : format TXT invalide. Format attendu : {TXT_FORMAT}")
+        count += 1
+        if count <= PREVIEW_LINES:
+            preview.append(dict(zip(TXT_FIELDS, match.groups())))
+    if count == 0:
+        raise ValidationError("Le fichier TXT ne contient aucune ligne")
+    return count, preview
+
+
+VALIDATORS = {"csv": _validate_csv, "json": _validate_json, "txt": _validate_txt}
+
+
 def validate(filename, stream):
     """Retourne (type, nombre de lignes, aperçu) ou lève ValidationError."""
     file_type = file_extension(filename)
     if file_type not in ALLOWED_TYPES:
-        raise ValidationError("Format non supporté : utilisez un fichier .csv ou .json")
+        raise ValidationError("Format non supporté : utilisez un fichier .csv, .json ou .txt")
     try:
-        count, preview = _validate_csv(stream) if file_type == "csv" else _validate_json(stream)
+        count, preview = VALIDATORS[file_type](stream)
     except UnicodeDecodeError:
         raise ValidationError("Le fichier doit être encodé en UTF-8")
     return file_type, count, preview

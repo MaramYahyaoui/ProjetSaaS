@@ -5,3 +5,8 @@ __pycache__/
 *.pyc
 venv/
 .vscode/
+*.zip
+.coverage
+htmlcov/
+.pytest_cache/
+fresh/

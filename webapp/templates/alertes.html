@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% block title %}Alertes{% endblock %}
+{% set breadcrumb = [("Alertes", None)] %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h1 class="h3 mb-0">Alertes</h1>
+  <div class="d-flex flex-wrap gap-2">
+    <button id="a-evaluate" type="button" class="btn btn-outline-primary btn-sm"><i class="bi bi-play-circle"></i> Évaluer les règles</button>
+    <button id="a-new" type="button" class="btn btn-primary btn-sm admin-only"><i class="bi bi-plus-lg"></i> Nouvelle règle</button>
+    <button id="a-refresh" type="button" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-clockwise"></i> Actualiser</button>
+  </div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-6 col-lg-3"><div class="card"><div class="card-body"><div class="small text-muted">Alertes actives</div><div id="k-active" class="fs-3 fw-bold">—</div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="card"><div class="card-body"><div class="small text-muted">Alertes (30 jours)</div><div id="k-total" class="fs-3 fw-bold">—</div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="card"><div class="card-body"><div class="small text-muted">MTTR (résolution moyenne)</div><div id="k-mttr" class="fs-3 fw-bold">—</div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="card"><div class="card-body"><div class="small text-muted">Règles actives</div><div id="k-rules" class="fs-3 fw-bold">—</div></div></div></div>
+</div>
+
+<div class="card mb-3">
+  <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <h2 class="h6 mb-0">Alertes</h2>
+    <select id="a-status" class="form-select form-select-sm w-auto" aria-label="Filtrer par statut">
+      <option value="">Tous les statuts</option>
+      <option value="active">Actives</option>
+      <option value="acknowledged">Acquittées</option>
+      <option value="snoozed">En pause</option>
+      <option value="resolved">Résolues</option>
+    </select>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr><th>Alerte</th><th>Gravité</th><th>Statut</th><th>Déclenchée le</th><th class="text-end">Actions</th></tr>
+      </thead>
+      <tbody id="alerts-body"></tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header"><h2 class="h6 mb-0">Règles d'alerte</h2></div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr><th>Nom</th><th>Condition</th><th>Fenêtre</th><th>Gravité</th><th>Active</th><th class="text-end">Actions</th></tr>
+      </thead>
+      <tbody id="rules-body"></tbody>
+    </table>
+  </div>
+</div>
+
+<div class="modal fade" id="rule-modal" tabindex="-1" aria-labelledby="rule-modal-title" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 class="modal-title h5" id="rule-modal-title">Nouvelle règle d'alerte</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+      </div>
+      <div class="modal-body">
+        <div id="r-error" class="alert alert-danger d-none" role="alert"></div>
+        <div class="row g-3">
+          <div class="col-12 col-md-6">
+            <label for="r-name" class="form-label">Nom</label>
+            <input id="r-name" class="form-control" maxlength="100" placeholder="ex : Erreurs 5xx élevées">
+          </div>
+          <div class="col-12 col-md-6">
+            <label for="r-description" class="form-label">Description</label>
+            <input id="r-description" class="form-control" maxlength="500">
+          </div>
+          <div class="col-12 col-md-4">
+            <label for="r-type" class="form-label">Condition</label>
+            <select id="r-type" class="form-select">
+              <option value="threshold">Seuil numérique</option>
+              <option value="pattern">Pattern de texte (regex)</option>
+              <option value="silence">Absence de logs</option>
+            </select>
+          </div>
+          <div id="r-threshold" class="col-12 col-md-8">
+            <div class="row g-2">
+              <div class="col-6"><label for="r-op" class="form-label">Opérateur</label>
+                <select id="r-op" class="form-select"><option>&gt;</option><option>&gt;=</option><option>&lt;</option><option>&lt;=</option><option>==</option></select></div>
+              <div class="col-6"><label for="r-value" class="form-label">Seuil (nb de logs)</label>
+                <input id="r-value" type="number" min="0" class="form-control" placeholder="ex : 100"></div>
+            </div>
+          </div>
+          <div id="r-pattern" class="col-12 col-md-8 d-none">
+            <div class="row g-2">
+              <div class="col-8"><label for="r-regex" class="form-label">Expression régulière</label>
+                <input id="r-regex" class="form-control" placeholder="ex : timeout"></div>
+              <div class="col-4"><label for="r-min" class="form-label">Min. de messages</label>
+                <input id="r-min" type="number" min="1" value="1" class="form-control"></div>
+            </div>
+          </div>
+          <div class="col-6 col-md-3">
+            <label for="r-window" class="form-label">Fenêtre</label>
+            <select id="r-window" class="form-select"><option value="5m">5 min</option><option value="15m" selected>15 min</option><option value="1h">1 h</option><option value="24h">24 h</option></select>
+          </div>
+          <div class="col-6 col-md-3">
+            <label for="r-severity" class="form-label">Gravité</label>
+            <select id="r-severity" class="form-select"><option value="low">Low</option><option value="medium">Medium</option><option value="high" selected>High</option><option value="critical">Critical</option></select>
+          </div>
+          <div class="col-6 col-md-3">
+            <label for="r-level" class="form-label">Niveau (filtre)</label>
+            <select id="r-level" class="form-select"><option value="">Tous</option><option>DEBUG</option><option>INFO</option><option>WARNING</option><option>ERROR</option><option>CRITICAL</option></select>
+          </div>
+          <div class="col-6 col-md-3">
+            <label for="r-service" class="form-label">Service (filtre)</label>
+            <input id="r-service" class="form-control" placeholder="ex : api">
+          </div>
+        </div>
+        <div id="r-test" class="alert alert-info mt-3 mb-0 d-none" role="status"></div>
+      </div>
+      <div class="modal-footer">
+        <button id="r-test-btn" type="button" class="btn btn-outline-primary">Tester la règle</button>
+        <button id="r-save" type="button" class="btn btn-primary">Créer la règle</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/alertes.js') }}"></script>
+{% endblock %}

@@ -48,6 +48,9 @@ async function api(path, options = {}) {
   const response = await fetch(path, options);
   let data = null;
   try { data = await response.json(); } catch (e) { /* réponse non JSON */ }
+  if (response.status === 401) { // session expirée : retour à la connexion
+    location.href = `/login?next=${encodeURIComponent(location.pathname + location.search)}`;
+  }
   if (!response.ok) {
     const error = new Error((data && data.error) || `Erreur ${response.status}`);
     error.status = response.status;

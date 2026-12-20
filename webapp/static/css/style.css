@@ -150,3 +150,5 @@ pre, code, .font-mono { font-family: ui-monospace, "Cascadia Mono", Consolas, mo
   .kpi-card .kpi-value { font-size: 1.4rem; }
   .chart-box { height: 220px; }
 }
+/* Éléments réservés aux administrateurs (le serveur refuse aussi les actions : 403) */
+body:not([data-role="admin"]) .admin-only { display: none !important; }
