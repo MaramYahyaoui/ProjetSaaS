@@ -284,11 +284,12 @@ def evaluate_rule(rule, es, now=None):
     return result
 
 
-def run_rule(rule, es, db, now=None, dry_run=False):
+def run_rule(rule, es, db, now=None, dry_run=False, notify=None):
     """Évalue une règle et crée l'alerte si elle se déclenche. C'est ce que fera le worker, règle par règle.
 
     Renvoie {"evaluation": ..., "alert": document ou None, "skipped": motif ou None}.
     Silencing : pas de nouvelle alerte tant que l'incident précédent n'est pas résolu, ni pendant le cooldown.
+    `notify(alert)` est appelé pour chaque nouvelle alerte (diffusion temps réel) ; son échec n'est jamais bloquant.
     """
     now = now or datetime.now(timezone.utc)
     evaluation = evaluate_rule(rule, es, now)
@@ -314,6 +315,11 @@ def run_rule(rule, es, db, now=None, dry_run=False):
     db["alerts"].insert_one(alert)
     rules.update_one({"rule_id": rule["rule_id"]}, {"$set": {"last_triggered_at": now}})
     outcome["alert"] = alert
+    if notify:
+        try:
+            notify(alert)
+        except Exception:  # la notification est un bonus : l'alerte est déjà enregistrée
+            pass
     return outcome
 
 

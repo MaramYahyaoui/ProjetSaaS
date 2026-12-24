@@ -78,7 +78,7 @@
 <div class="card mb-3">
   <div class="card-header bg-white d-flex justify-content-between align-items-center">
     <h2 class="h6 mb-0">Derniers logs</h2>
-    <a href="/resultats" class="btn btn-sm btn-outline-primary">Voir tous les logs</a>
+    <a href="/recherche" class="btn btn-sm btn-outline-primary">Rechercher dans les logs</a>
   </div>
   <div class="table-responsive">
     <table class="table table-hover align-middle mb-0">
@@ -91,6 +91,7 @@
     </table>
   </div>
 </div>
+
 <!-- Graphiques des métadonnées des fichiers (MongoDB) -->
 <div class="row g-3 mb-3">
   <div class="col-12 col-md-6 col-xl-3">
@@ -112,6 +113,7 @@
     </div></div>
   </div>
 </div>
+
 <!-- Fichiers uploadés : métadonnées stockées dans MongoDB -->
 <div class="card mb-3">
   <div class="card-header bg-white d-flex justify-content-between align-items-center">
@@ -132,17 +134,22 @@
     </table>
   </div>
 </div>
+
 <!-- Liens rapides -->
 <div class="row g-3">
   <div class="col-12 col-md-4">
     <a href="/upload" class="card h-100 text-decoration-none text-body"><div class="card-body">
       <i class="bi bi-cloud-upload fs-3 text-primary"></i>
       <h3 class="h6 mt-2">Uploader des logs</h3>
-      <p class="small text-muted mb-0">Envoyer un fichier CSV ou JSON vers Elasticsearch.</p>
+      <p class="small text-muted mb-0">Envoyer un fichier CSV, JSON ou TXT vers Elasticsearch.</p>
     </div></a>
   </div>
   <div class="col-12 col-md-4">
-  <a href="/recherche" class="btn btn-sm btn-outline-primary">Rechercher dans les logs</a>
+    <a href="/recherche" class="card h-100 text-decoration-none text-body"><div class="card-body">
+      <i class="bi bi-search fs-3 text-primary"></i>
+      <h3 class="h6 mt-2">Rechercher dans les logs</h3>
+      <p class="small text-muted mb-0">Recherche globale ou par filtres, export CSV.</p>
+    </div></a>
   </div>
   <div class="col-12 col-md-4">
     <a href="/kibana" class="card h-100 text-decoration-none text-body"><div class="card-body">

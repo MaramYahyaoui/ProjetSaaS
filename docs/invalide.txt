@@ -1,0 +1,2 @@
+2026-12-20T21:00:02.120Z INFO web GET /dashboard 200
+ceci n'est pas une ligne de log valide

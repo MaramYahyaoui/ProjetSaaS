@@ -51,3 +51,15 @@ def test_page_alertes(client):
     r = client.get("/alertes")
     assert r.status_code == 200
     assert b'id="alerts-body"' in r.data
+
+def test_page_live_logs(client):
+    r = client.get("/live")
+    assert r.status_code == 200
+    assert b'id="log-box"' in r.data and b'id="conn-badge"' in r.data
+    assert b"socket.io" in r.data and b"alerts-live.js" in r.data  # connexion WebSocket + alertes visuelles
+    assert b'data-role="admin"' in r.data
+
+
+def test_pas_de_websocket_pour_un_visiteur_non_connecte(anon_client):
+    r = anon_client.get("/login")
+    assert b"socket.io" not in r.data

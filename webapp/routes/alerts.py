@@ -5,6 +5,7 @@ from flask import Blueprint, jsonify, request
 
 import alerting
 from alerting import RuleError, TransitionError
+from live import publish_alert
 from services import get_es, get_mongo
 
 bp = Blueprint("alerts", __name__)
@@ -134,7 +135,7 @@ def evaluate_saved_rule(rule_id):
         return _error("Règle introuvable", 404)
     dry_run = request.args.get("dry_run", "").lower() in ("1", "true")
     try:
-        outcome = alerting.run_rule(rule, get_es(), db, dry_run=dry_run)
+        outcome = alerting.run_rule(rule, get_es(), db, dry_run=dry_run, notify=publish_alert)
     except Exception as exc:
         return _es_failure(exc)
     alert = _serialize(outcome["alert"]) if outcome["alert"] else None

@@ -152,3 +152,27 @@ pre, code, .font-mono { font-family: ui-monospace, "Cascadia Mono", Consolas, mo
 }
 /* Éléments réservés aux administrateurs (le serveur refuse aussi les actions : 403) */
 body:not([data-role="admin"]) .admin-only { display: none !important; }
+/* ---------- Live logs (module H) ---------- */
+.log-box {
+  height: 420px; overflow-y: auto; background: #fff;
+  font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+.log-line { display: flex; gap: .75rem; padding: .15rem .75rem; border-bottom: 1px solid #f0f0f0; color: var(--lm-text); }
+.log-line .log-time { flex: none; color: var(--lm-secondary); }
+.log-line .log-level { flex: none; width: 5.5rem; font-weight: 600; }
+.log-line .log-service { flex: none; width: 5rem; color: var(--lm-secondary); }
+.log-line .log-msg { min-width: 0; overflow-wrap: anywhere; }
+.log-line.lvl-INFO { background: #dff3e3; }
+.log-line.lvl-WARNING { background: #fdf0d5; }
+.log-line.lvl-ERROR, .log-line.lvl-CRITICAL { background: #fde0e0; }
+.log-line.lvl-CRITICAL .log-level { text-decoration: underline; }
+
+/* Clignotement du menu à l'arrivée d'une alerte */
+@keyframes flash-alert {
+  0%, 100% { background-color: #fff; box-shadow: none; }
+  50% { background-color: #fde0e0; box-shadow: inset 0 0 0 3px #dc3545; }
+}
+.sidebar-col.flash-alert, .mobile-bar.flash-alert { animation: flash-alert .8s ease-in-out 4; }
+@media (prefers-reduced-motion: reduce) {
+  .sidebar-col.flash-alert, .mobile-bar.flash-alert { animation: none; box-shadow: inset 0 0 0 3px #dc3545; }
+}

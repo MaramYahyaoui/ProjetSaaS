@@ -23,6 +23,9 @@ def history_page():
 def search_page():
     return render_template("recherche.html")
 
+@bp.get("/live")
+def live_page():
+    return render_template("live.html")
 
 @bp.get("/kibana")
 def kibana_page():

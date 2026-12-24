@@ -5,6 +5,7 @@ import accounts
 import alerting
 import history
 import ratelimit
+import streaming
 from config import Config
 from services import get_mongo, get_redis
 from routes import alerts, api, auth, docs, files, health, pages, search, searches, upload, users
@@ -22,6 +23,7 @@ def create_app(test_config=None):
     Session(app)
     accounts.init_auth(app)
     ratelimit.init_app(app)  # après l'auth : la limite s'applique par utilisateur
+    streaming.init_app(app)
     app.register_blueprint(health.bp)
     app.register_blueprint(auth.bp)
     app.register_blueprint(users.bp)
