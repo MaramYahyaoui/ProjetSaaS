@@ -37,4 +37,4 @@ def record_search(query, filters, results_count, user_id=None, search_type="comb
 
 
 def ensure_indexes():
-    get_mongo()["searches"].create_index([("executed_at", -1)])
+    get_mongo()["searches"].create_index([("user_id", 1), ("executed_at", -1)])

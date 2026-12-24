@@ -1,0 +1,20 @@
+2026-12-20T21:00:02.120Z INFO web GET /dashboard 200 (84 ms)
+2026-12-20T21:00:05.340Z INFO auth Connexion utilisateur u_0101
+2026-12-20T21:00:09.800Z DEBUG api Cache miss pour la clé stats:global
+2026-12-20T21:01:12.450Z WARNING db Requête SQL lente (3,2 s) : SELECT * FROM orders WHERE status = 'pending'
+2026-12-20T21:01:40.010Z INFO web GET /search 200 (120 ms)
+2026-12-20T21:02:03.775Z ERROR api Timeout sur /api/v1/orders après 3000 ms
+2026-12-20T21:02:04.100Z ERROR api Timeout sur /api/v1/orders après 3000 ms
+2026-12-20T21:02:30.500Z WARNING api Latence élevée : 2,8 s sur /api/v1/payments
+2026-12-20T21:03:11.260Z CRITICAL payment Paiement indisponible : fournisseur injoignable
+2026-12-20T21:03:12.900Z ERROR payment Échec du paiement pour la commande 48213
+2026-12-20T21:04:00.000Z INFO web POST /upload 202
+2026-12-20T21:04:45.330Z ERROR db Deadlock détecté sur la table invoices
+2026-12-20T21:04:46.120Z WARNING db Requête SQL lente (5,1 s) : UPDATE invoices SET paid = true
+2026-12-20T21:05:10.680Z INFO auth Déconnexion utilisateur u_0101
+2026-12-20T21:05:33.440Z WARNING auth 3 tentatives de connexion échouées pour u_0207
+2026-12-20T21:06:01.015Z ERROR web HTTP 502 sur /api/v1/files
+2026-12-20T21:06:20.900Z INFO api Fonctionnalité export_csv utilisée par u_0042
+2026-12-20T21:07:02.250Z DEBUG db Pool de connexions OK (12/20 actives)
+2026-12-20T21:07:48.700Z CRITICAL db Espace disque inférieur à 5 % sur le volume des données
+2026-12-20T21:08:15.360Z INFO web GET /fichiers 200 (97 ms)

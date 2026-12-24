@@ -16,6 +16,7 @@
           <option value="auto" selected>Détection automatique (extension)</option>
           <option value="csv">CSV</option>
           <option value="json">JSON (un objet par ligne)</option>
+          <option value="txt">TXT (une ligne par log)</option>
         </select>
       </div>
 
@@ -24,7 +25,7 @@
         <i class="bi bi-cloud-arrow-up fs-1 text-primary"></i>
         <p class="mb-1 fw-semibold">Glissez-déposez votre fichier ici</p>
         <p class="small text-muted mb-0">ou cliquez pour parcourir · .csv ou .json · {{ max_upload_mb }} Mo maximum</p>
-        <input type="file" id="file-input" class="d-none" accept=".csv,.json">
+        <input type="file" id="file-input" class="d-none" accept=".csv,.json,.txt">
       </div>
 
       <div id="file-info" class="alert alert-light border d-none mt-3 mb-0 py-2">

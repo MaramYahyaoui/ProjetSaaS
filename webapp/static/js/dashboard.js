@@ -100,13 +100,84 @@ async function loadLatest() {
       <td class="log-message text-truncate" title="${escapeHtml(log.message)}">${escapeHtml(log.message)}</td>
     </tr>`).join("");
 }
+/* ---------- Graphiques des métadonnées des fichiers ---------- */
+
+let statusChart = null;
+let typeChart = null;
+let filesLogsChart = null;
+
+const STATUS_HEX = { indexed: "#2e9e5b", processing: "#1d3a9e", queued: "#8a949e", error: "#e0605e" };
+const STATUS_LABELS = { indexed: "Indexé", processing: "En cours", queued: "En attente", error: "Erreur" };
+const TYPE_HEX = { csv: "#1d3a9e", json: "#e0a030" };
+const DONUT_OPTIONS = { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "bottom" } } };
+
+function upsertChart(current, canvasId, config) {
+  if (current) {
+    current.data.labels = config.data.labels;
+    current.data.datasets = config.data.datasets;
+    current.update();
+    return current;
+  }
+  return new Chart(document.getElementById(canvasId), config);
+}
+
+function countBy(items, keyOf) {
+  const counts = {};
+  items.forEach((item) => {
+    const key = keyOf(item) || "inconnu";
+    counts[key] = (counts[key] || 0) + 1;
+  });
+  return counts;
+}
+
+function renderFileCharts(files) {
+  const byStatus = countBy(files, (f) => f.status);
+  const statuses = Object.keys(byStatus);
+  statusChart = upsertChart(statusChart, "status-chart", {
+    type: "doughnut",
+    data: {
+      labels: statuses.map((s) => STATUS_LABELS[s] || s),
+      datasets: [{ data: statuses.map((s) => byStatus[s]), backgroundColor: statuses.map((s) => STATUS_HEX[s] || "#adb5bd") }],
+    },
+    options: DONUT_OPTIONS,
+  });
+
+  const byType = countBy(files, (f) => (f.type || "").toLowerCase());
+  const types = Object.keys(byType);
+  typeChart = upsertChart(typeChart, "type-chart", {
+    type: "doughnut",
+    data: {
+      labels: types.map((t) => t.toUpperCase()),
+      datasets: [{ data: types.map((t) => byType[t]), backgroundColor: types.map((t) => TYPE_HEX[t] || "#adb5bd") }],
+    },
+    options: DONUT_OPTIONS,
+  });
+
+  const recent = files.slice(0, 8);
+  const labels = recent.map((f) => {
+    const name = f.filename.length > 24 ? `${f.filename.slice(0, 21)}…` : f.filename;
+    const day = new Date(f.uploaded_at).toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit" });
+    return `${name} (${day})`;
+  });
+  filesLogsChart = upsertChart(filesLogsChart, "files-logs-chart", {
+    type: "bar",
+    data: { labels, datasets: [{ label: "Logs indexés", data: recent.map((f) => f.logs_count || 0), backgroundColor: "#1d3a9e" }] },
+    options: {
+      indexAxis: "y",
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: { x: { beginAtZero: true } },
+    },
+  });
+}
 /* ---------- Fichiers uploadés (métadonnées MongoDB) ---------- */
 
 async function loadFiles() {
   const body = document.getElementById("files-table");
   let data;
   try {
-    data = await api("/api/v1/files?per_page=10");
+    data = await api("/api/v1/files?per_page=100");
   } catch (error) {
     body.innerHTML = '<tr><td colspan="7" class="text-center text-danger py-4">Impossible de charger les fichiers</td></tr>';
     throw error;
@@ -115,7 +186,8 @@ async function loadFiles() {
     body.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-4">Aucun fichier uploadé pour le moment</td></tr>';
     return;
   }
-  body.innerHTML = data.items.map((f) => `
+    renderFileCharts(data.items);
+  body.innerHTML = data.items.slice(0, 10).map((f) =>  `
     <tr>
       <td class="text-break">${escapeHtml(f.filename)}<div class="small text-muted">${escapeHtml(f.file_id)}</div></td>
       <td><span class="badge text-bg-light border">${escapeHtml((f.type || "").toUpperCase())}</span></td>

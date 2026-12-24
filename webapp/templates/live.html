@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}Live logs{% endblock %}
+{% set breadcrumb = [("Live logs", None)] %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h1 class="h3 mb-0">Live logs</h1>
+  <div class="d-flex flex-wrap align-items-center gap-3">
+    <span class="badge text-bg-secondary" id="conn-badge" role="status"><i class="bi bi-hourglass-split"></i> Connexion…</span>
+    <small class="text-muted" id="conn-rate"></small>
+  </div>
+</div>
+
+<!-- Compteurs en direct -->
+<div class="row g-3 mb-3">
+  <div class="col-6 col-xl-3">
+    <div class="card kpi-card h-100"><div class="card-body">
+      <div class="text-muted small">Logs / seconde</div>
+      <div class="kpi-value" id="m-logs">–</div>
+      <div class="text-muted small">moyenne sur 10 s</div>
+    </div></div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="card kpi-card h-100"><div class="card-body">
+      <div class="text-muted small">Erreurs / minute</div>
+      <div class="kpi-value text-danger" id="m-errors">–</div>
+      <div class="text-muted small">ERROR et CRITICAL</div>
+    </div></div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="card kpi-card h-100"><div class="card-body">
+      <div class="text-muted small">Requêtes / minute</div>
+      <div class="kpi-value" id="m-requests">–</div>
+      <div class="text-muted small">logs avec un endpoint</div>
+    </div></div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="card kpi-card h-100"><div class="card-body">
+      <div class="text-muted small">Utilisateurs actifs</div>
+      <div class="kpi-value" id="m-users">–</div>
+      <div class="text-muted small" id="m-clients">vus sur 5 min</div>
+    </div></div>
+  </div>
+</div>
+
+<div class="card mb-3"><div class="card-body">
+  <h2 class="h6 card-title">Débit en direct <small class="text-muted">(60 dernières secondes)</small></h2>
+  <div class="chart-box" style="height: 180px;"><canvas id="live-chart" aria-label="Logs et erreurs par seconde"></canvas></div>
+</div></div>
+
+<!-- Flux de logs : style tail -f -->
+<div class="card">
+  <div class="card-header bg-white">
+    <div class="row g-2 align-items-end">
+      <div class="col-6 col-md-2">
+        <label for="f-level" class="form-label small mb-1">Niveau</label>
+        <select id="f-level" class="form-select form-select-sm">
+          <option value="">Tous</option>
+          {% for level in ["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] %}
+          <option value="{{ level }}">{{ level }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-6 col-md-2">
+        <label for="f-service" class="form-label small mb-1">Service</label>
+        <select id="f-service" class="form-select form-select-sm"><option value="">Tous</option></select>
+      </div>
+      <div class="col-12 col-md d-flex flex-wrap align-items-center gap-2 justify-content-md-end">
+        <div class="form-check form-switch mb-0 me-2">
+          <input class="form-check-input" type="checkbox" role="switch" id="f-scroll" checked>
+          <label class="form-check-label small" for="f-scroll">Défilement auto</label>
+        </div>
+        <button type="button" class="btn btn-outline-primary btn-sm" id="btn-pause"><i class="bi bi-pause-fill"></i> Pause</button>
+        <button type="button" class="btn btn-outline-secondary btn-sm" id="btn-clear"><i class="bi bi-trash"></i> Vider</button>
+      </div>
+    </div>
+  </div>
+  <div class="log-box" id="log-box" role="log" aria-label="Flux de logs en direct" tabindex="0"></div>
+  <div class="card-footer bg-white small text-muted d-flex flex-wrap justify-content-between gap-2">
+    <span id="buffer-info">En attente de logs… lancez le simulateur : python3 scripts/simulate_stream.py</span>
+    <span id="dropped-info"></span>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script src="{{ url_for('static', filename='js/live.js') }}"></script>
+{% endblock %}

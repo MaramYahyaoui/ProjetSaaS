@@ -3,10 +3,16 @@ info:
   title: LogMonitor SaaS API
   version: 1.0.0
   description: |
-    API REST de **LogMonitor SaaS** : upload de fichiers de logs (CSV, JSON), suivi de leur ingestion,
+    API REST de **LogMonitor SaaS** : upload de fichiers de logs (CSV, JSON, TXT), suivi de leur ingestion,
     recherche (globale, par filtres ou combinée), statistiques et historique des recherches.
 
     Les erreurs renvoient toujours un objet JSON {"error": "message"}.
+
+    **Authentification** : toutes les routes, sauf /health, exigent une session. Connectez-vous d'abord sur /login :
+    le cookie de session est ensuite envoyé automatiquement par « Try it out ».
+    Rôles : `user` (consultation, recherche, upload, acquittement des alertes) et `admin` (en plus : gestion des
+    utilisateurs et création, modification ou suppression des règles d'alerte).
+    Réponses communes : 401 (non connecté), 403 (droits insuffisants), 429 (trop de requêtes, en-tête Retry-After).
 servers:
   - url: http://localhost:8000
     description: Environnement local (docker compose)
@@ -23,11 +29,18 @@ tags:
     description: Recherches effectuées
   - name: Alertes
     description: Règles d'alerte, incidents (acquittement, résolution, snooze) et statistiques
+  - name: Authentification
+    description: Session de l'utilisateur connecté (la connexion se fait sur la page /login)
+  - name: Utilisateurs
+    description: Gestion des comptes (administrateur uniquement)
+security:
+  - cookieAuth: []
 paths:
   /health:
     get:
       tags: [Santé]
       operationId: getHealth
+      security: []
       summary: État des dépendances
       description: Teste Elasticsearch, MongoDB et Redis et mesure leur temps de réponse. Renvoie 503 si au moins un service est en panne.
       responses:
@@ -50,7 +63,7 @@ paths:
       operationId: previewUpload
       summary: Prévisualiser un fichier avant injection
       description: |
-        Accepte un fichier CSV ou JSON (multipart/form-data).
+        Accepte un fichier CSV, JSON ou TXT (multipart/form-data).
         Valide le format et la structure, puis renvoie les 10 premières lignes.
         Aucune donnée n'est indexée ni sauvegardée.
       requestBody:
@@ -64,10 +77,10 @@ paths:
                 file:
                   type: string
                   format: binary
-                  description: Fichier de logs (.csv ou .json uniquement)
+                  description: Fichier de logs (.csv, .json ou .txt uniquement)
             encoding:
               file:
-                contentType: text/csv, application/json
+                contentType: text/csv, application/json, text/plain
       responses:
         "200":
           description: Prévisualisation réussie
@@ -94,7 +107,7 @@ paths:
       operationId: uploadFile
       summary: Uploader et lancer l'ingestion
       description: |
-        Valide le fichier (.csv ou .json), le dépose dans le dossier surveillé par Logstash pour indexation
+        Valide le fichier (.csv, .json ou .txt), le dépose dans le dossier surveillé par Logstash pour indexation
         dans Elasticsearch, et crée un enregistrement dans MongoDB
         (statut `queued` puis `processing` / `indexed` / `error`).
         Utilisez le `file_id` renvoyé avec `GET /api/v1/files/{file_id}` pour suivre l'ingestion.
@@ -109,10 +122,10 @@ paths:
                 file:
                   type: string
                   format: binary
-                  description: Fichier de logs (.csv ou .json uniquement)
+                  description: Fichier de logs (.csv, .json ou .txt uniquement)
             encoding:
               file:
-                contentType: text/csv, application/json
+                contentType: text/csv, application/json, text/plain
       responses:
         "202":
           description: Fichier accepté, ingestion lancée
@@ -458,7 +471,7 @@ paths:
       tags: [Historique]
       operationId: listSearches
       summary: Historique des recherches
-      description: Recherches effectuées (globales, par filtres ou combinées), de la plus récente à la plus ancienne.
+      description: Recherches effectuées (globales, par filtres ou combinées), de la plus récente à la plus ancienne. Chaque utilisateur ne voit que ses propres recherches.
       parameters:
         - name: page
           in: query
@@ -899,7 +912,103 @@ paths:
           $ref: "#/components/responses/NotFound"
 
 
+  /api/v1/auth/me:
+    get:
+      tags: [Authentification]
+      operationId: getCurrentUser
+      summary: Utilisateur connecté
+      responses:
+        "200":
+          description: Identité et rôle de la session courante
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CurrentUser"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /api/v1/users:
+    get:
+      tags: [Utilisateurs]
+      operationId: listUsers
+      summary: Liste des utilisateurs
+      description: Réservé aux administrateurs.
+      responses:
+        "200":
+          description: Comptes existants (sans mot de passe)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    post:
+      tags: [Utilisateurs]
+      operationId: createUser
+      summary: Créer un compte
+      description: Réservé aux administrateurs. Le mot de passe doit contenir au moins 8 caractères.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserCreate"
+      responses:
+        "201":
+          description: Compte créé
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/v1/users/{user_id}:
+    patch:
+      tags: [Utilisateurs]
+      operationId: updateUser
+      summary: Modifier un compte
+      description: |
+        Réservé aux administrateurs : rôle, activation, nom ou nouveau mot de passe.
+        Un administrateur ne peut pas modifier son propre rôle ni son propre statut.
+      parameters:
+        - name: user_id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserUpdate"
+      responses:
+        "200":
+          description: Compte mis à jour
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
 components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: session
+      description: Cookie de session obtenu après connexion sur /login
   parameters:
     Q:
       name: q
@@ -1058,6 +1167,29 @@ components:
         minimum: 1
         maximum: 100
   responses:
+    Unauthorized:
+      description: Non connecté ou session expirée
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Forbidden:
+      description: Droits administrateur requis
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    TooManyRequests:
+      description: Limite de requêtes dépassée (voir l'en-tête Retry-After)
+      headers:
+        Retry-After:
+          description: Secondes à attendre avant de réessayer
+          schema:
+            type: integer
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
     BadRequest:
       description: Requête invalide
       content:
@@ -1083,6 +1215,45 @@ components:
           schema:
             $ref: "#/components/schemas/Error"
   schemas:
+    CurrentUser:
+      type: object
+      properties:
+        id: {type: string}
+        email: {type: string, format: email}
+        name: {type: string}
+        role: {type: string, enum: [admin, user]}
+    User:
+      type: object
+      properties:
+        id: {type: string}
+        email: {type: string, format: email}
+        name: {type: string}
+        role: {type: string, enum: [admin, user]}
+        active: {type: boolean}
+        created_at: {type: string, format: date-time}
+        last_login: {type: string, format: date-time, nullable: true}
+    UserList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/User"
+    UserCreate:
+      type: object
+      required: [email, name, password]
+      properties:
+        email: {type: string, format: email, example: sami@entreprise.com}
+        name: {type: string, example: Sami}
+        password: {type: string, minLength: 8, format: password}
+        role: {type: string, enum: [admin, user], default: user}
+    UserUpdate:
+      type: object
+      properties:
+        role: {type: string, enum: [admin, user]}
+        active: {type: boolean}
+        name: {type: string}
+        password: {type: string, minLength: 8, format: password}
     ServiceStatus:
       type: object
       required: [status, response_ms]

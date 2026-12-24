@@ -1,6 +1,6 @@
 "use strict";
 const MAX_UPLOAD_MB = Number(document.getElementById("upload-config").dataset.maxMb);
-const ALLOWED = ["csv", "json"];
+const ALLOWED = ["csv", "json", "txt"];
 
 const POLL_MS = 2000;
 
@@ -20,7 +20,7 @@ function extensionOf(name) {
 
 function clientValidate(file) {
   const ext = extensionOf(file.name);
-  if (!ALLOWED.includes(ext)) return "Format non supporté : utilisez un fichier .csv ou .json";
+  if (!ALLOWED.includes(ext)) return "Format non supporté : utilisez un fichier .csv, .json ou .txt";
   const chosen = $("file-type").value;
   if (chosen !== "auto" && chosen !== ext) {
     return `Le type choisi (${chosen.toUpperCase()}) ne correspond pas à l'extension .${ext}`;

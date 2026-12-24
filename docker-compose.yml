@@ -47,7 +47,7 @@ services:
     environment:
       - LS_JAVA_OPTS=-Xms256m -Xmx256m
       - XPACK_MONITORING_ENABLED=false
-    ports: ["9600:9600"]
+    ports: ["9600:9600", "5000:5000", "8080:8080"]
     volumes:
       - ./logstash/config/pipelines.yml:/usr/share/logstash/config/pipelines.yml:ro
       - ./logstash/pipeline:/usr/share/logstash/pipeline:ro
@@ -89,6 +89,16 @@ services:
       interval: 10s
       timeout: 5s
       retries: 10
+  alert-worker:
+    build: ./webapp
+    command: ["python", "alert_worker.py"]
+    env_file: .env
+    networks: [monitoring-net]
+    depends_on:
+      elasticsearch: {condition: service_healthy}
+      mongodb: {condition: service_healthy}
+      redis: {condition: service_healthy}
+    restart: unless-stopped
   webapp:
     build: ./webapp
     env_file: .env
@@ -101,7 +111,7 @@ services:
       mongodb: {condition: service_healthy}
       redis: {condition: service_healthy}
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/')"]
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/login')"]
       interval: 15s
       timeout: 10s
       retries: 10

@@ -26,7 +26,7 @@ def openapi_json():
 # Dans la fenêtre « Choisir un fichier » de Swagger, on n'affiche que les types acceptés (CSV et JSON)
 ACCEPT_SCRIPT = """<script>
 (function () {
-  var ACCEPT = ".csv,.json,text/csv,application/json";
+  var ACCEPT = ".csv,.json,text/csv,application/json,text/plain";
   function restrict() {
     document.querySelectorAll('input[type="file"]').forEach(function (input) {
       input.setAttribute("accept", ACCEPT);

@@ -2,7 +2,7 @@ import io
 
 import pytest
 
-from conftest import HEADER, make_csv, make_json
+from conftest import HEADER, make_csv, make_json, make_txt
 from validation import ValidationError, file_extension, validate
 
 
@@ -33,7 +33,7 @@ def test_json_valide():
     assert (file_type, count) == ("json", 2)
 
 
-@pytest.mark.parametrize("filename", ["virus.exe", "notes.txt", "logs"])
+@pytest.mark.parametrize("filename", ["virus.exe", "notes.pdf", "logs"])
 def test_format_non_supporte(filename):
     with pytest.raises(ValidationError, match="Format non supporté"):
         run(filename, b"contenu")
@@ -78,3 +78,31 @@ def test_json_pas_un_objet():
 def test_encodage_non_utf8():
     with pytest.raises(ValidationError, match="UTF-8"):
         run("logs.csv", b"\xff\xfe\x00invalide")
+
+def test_txt_valide():
+    file_type, count, preview = run("logs.txt", make_txt(3))
+    assert (file_type, count) == ("txt", 3)
+    assert preview[0] == {"timestamp": "2026-11-24T10:15:00.000Z", "level": "ERROR",
+                          "service": "auth", "message": "Echec de connexion pour u_0042"}
+
+
+def test_txt_ignore_les_lignes_vides_et_les_fins_de_ligne_windows():
+    content = b"2026-11-24T10:15:00Z INFO web GET /\r\n\r\n2026-11-24T10:15:01Z WARNING db Requete lente\r\n"
+    _, count, _ = run("logs.txt", content)
+    assert count == 2
+
+
+def test_txt_ligne_invalide():
+    content = make_txt(1) + b"\nceci n'est pas un log"
+    with pytest.raises(ValidationError, match="Ligne 2 : format TXT invalide"):
+        run("logs.txt", content)
+
+
+def test_txt_niveau_inconnu():
+    with pytest.raises(ValidationError, match="format TXT invalide"):
+        run("logs.txt", b"2026-11-24T10:15:00Z TRACE web message")
+
+
+def test_txt_vide():
+    with pytest.raises(ValidationError, match="aucune ligne"):
+        run("logs.txt", b"\n\n")

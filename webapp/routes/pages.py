@@ -15,7 +15,7 @@ def upload_page():
 @bp.get("/fichiers")
 def files_page():
     return render_template("fichiers.html")
-    
+
 @bp.get("/historique")
 def history_page():
     return render_template("historique.html")    
@@ -23,10 +23,9 @@ def history_page():
 def search_page():
     return render_template("recherche.html")
 
-
-@bp.get("/resultats")
-def results_page():
-    return render_template("resultats.html")
+@bp.get("/live")
+def live_page():
+    return render_template("live.html")
 
 @bp.get("/kibana")
 def kibana_page():
@@ -39,3 +38,7 @@ def register_error_handlers(app):
         if request.path.startswith("/api/") or request.accept_mimetypes.best == "application/json":
             return jsonify({"error": "Ressource introuvable"}), 404
         return render_template("404.html"), 404
+
+@bp.get("/alertes")
+def alerts_page():
+    return render_template("alertes.html")

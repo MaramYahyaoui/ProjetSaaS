@@ -29,7 +29,7 @@ function render() {
       <td>${filtersHtml(item)}</td>
       <td class="text-end">${formatNumber(item.results_count)}</td>
       <td class="text-end">
-        <a class="btn btn-outline-primary btn-sm" href="/resultats?${escapeHtml(searchParams(item).toString())}">
+        <a class="btn btn-outline-primary btn-sm" href="/recherche?${escapeHtml(searchParams(item).toString())}">
           <i class="bi bi-arrow-repeat"></i> Relancer
         </a>
       </td>
